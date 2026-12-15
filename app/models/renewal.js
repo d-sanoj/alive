@@ -49,3 +49,20 @@ export function generation(ageDays, cycleDays) {
   const exact = ageDays / cycleDays;
   return { generation: Math.floor(exact) + 1, fraction: exact - Math.floor(exact) };
 }
+
+// 1st, 2nd, 3rd, 11th, 2,786th.
+export function ordinal(n) {
+  const tens = n % 100;
+  const suffix = tens >= 11 && tens <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th";
+  return n.toLocaleString("en-US") + suffix;
+}
+
+// A span of days in the unit a person would use.
+export function plainSpan(days) {
+  const say = (n, unit) => `${n} ${unit}${n === 1 ? "" : "s"}`;
+  if (days < 1) return "less than a day";
+  if (days < 60) return say(Math.round(days), "day");
+  if (days < 548) return say(Math.round(days / 30.44), "month");
+  const years = Math.round((days / 365.2425) * 10) / 10;
+  return say(years >= 10 ? Math.round(years) : years, "year");
+}

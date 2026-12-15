@@ -1,160 +1,152 @@
 // app/controllers/main.js
 //
 // Wires models to views. State is small and bounded: settings, first-open
-// time, seen milestones, current view. Everything else is derived from
-// the clock on each tick.
+// and last-visit times, seen milestones, current view. Everything else is
+// derived from the clock on each tick.
 
-import { DEFAULT_SETTINGS } from "../models/rates.js";
+import { DEFAULT_SETTINGS, COUNTERS } from "../models/rates.js";
 import {
-  computeInto, elapsedTodayMs, parseBirthdate, daysAlive, formatCompact, DAY_MS,
+  computeInto, valueAt, elapsedTodayMs, parseBirthdate, formatCompact, formatValue, DAY_MS,
 } from "../models/engine.js";
-import { crossedMilestones, alreadyPassed, nextMilestone } from "../models/milestones.js";
-import { Renderer } from "../views/render.js";
+import {
+  crossedMilestones, alreadyPassed, upcomingMilestones, missedMilestones,
+} from "../models/milestones.js";
+import { Renderer, setNumber } from "../views/render.js";
 import { BodyView } from "../views/body3d.js";
 import { makeShareCard, downloadCard } from "../views/card.js";
 import { Ticker } from "./ticker.js";
 import { loadState, saveState, clearState } from "./storage.js";
 
 const $ = (id) => document.getElementById(id);
-const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+const VIEWS = ["open", "today", "life"];
 
 // ---- state -------------------------------------------------------------
 const saved = loadState();
 const state = {
   settings: { ...DEFAULT_SETTINGS, ...(saved?.settings || {}) },
   firstOpenMs: saved?.firstOpenMs || Date.now(),
+  lastVisitMs: saved?.lastVisitMs ?? null,
   seenMilestones: new Set(saved?.seenMilestones || []),
-  view: "open",
   openedAtMs: Date.now(),
+  view: "today",
+  preview: false, // showing someone's link, not this visitor's own details
   ambient: false,
   wakeLock: null,
 };
+
+function persist() {
+  if (state.preview) return;
+  state.lastVisitMs = Date.now();
+  saveState(state);
+}
 if (!saved) persist();
 
 // Shareable/demo overrides via URL (?birthdate=1996-06-15&view=life&ambient=1).
-// In-memory only: never persisted, so a shared link cannot overwrite the
-// visitor's own saved details.
+// In-memory only: while previewing, nothing is saved, so a shared link
+// cannot overwrite the visitor's own details.
 const params = new URLSearchParams(location.search);
-if (params.get("birthdate")) state.settings.birthdate = params.get("birthdate");
-if (["open", "today", "life"].includes(params.get("view"))) state.view = params.get("view");
-function persist() {
-  saveState({
-    settings: state.settings,
-    firstOpenMs: state.firstOpenMs,
-    seenMilestones: state.seenMilestones,
-  });
+if (parseBirthdate(params.get("birthdate") || "") != null) {
+  state.settings.birthdate = params.get("birthdate");
+  state.preview = true;
 }
 
-const renderer = new Renderer($("systems"), $("renewal-list"), $("nonrenewing-list"), $("system-legend"));
-const body = new BodyView($("body-container"), $("body-canvas"));
-body.init().then((mode) => {
-  if (mode === "3d") {
-    $("body-mode-note").textContent =
-      "3D body model loaded. Drag is not needed — it turns slowly, systems light up as their counters tick.";
-  }
-  if (!document.hidden) body.start();
+let birth = null; // ms, or null when unknown or in the future
+function readBirth() {
+  const ms = parseBirthdate(state.settings.birthdate || "");
+  birth = ms != null && ms <= Date.now() ? ms : null;
+}
+readBirth();
+state.view = VIEWS.includes(params.get("view")) ? params.get("view") : birth != null ? "life" : "today";
+
+const renderer = new Renderer({
+  systems: $("systems"),
+  renewal: $("renewal-list"),
+  nonRenewing: $("nonrenewing-list"),
+  callouts: $("callouts"),
+  milestones: $("milestone-list"),
 });
+const body = new BodyView($("body-container"));
 
 // ---- derived values ----------------------------------------------------
 const values = new Map();
-const prevValues = new Map();
-const lifeValues = new Map();
-let prevLife = null;
+const lastTick = new Map();
+const life = new Map();
+const lastLife = new Map();
 let milestonesArmed = false;
-
-function birthMs() {
-  return parseBirthdate(state.settings.birthdate || "");
-}
 
 function spanMs(now) {
   if (state.view === "today") return elapsedTodayMs(now);
-  if (state.view === "life") {
-    const b = birthMs();
-    return b == null ? 0 : Math.max(0, now - b);
-  }
-  return Math.max(0, now - state.openedAtMs);
+  const start = state.view === "life" ? birth ?? now : state.openedAtMs;
+  return Math.max(0, now - start);
 }
 
-function exactAge(now) {
-  const b = birthMs();
-  if (b == null || now < b) return null;
-  const ms = now - b;
-  return {
-    seconds: Math.floor(ms / 1000),
-    days: Math.floor(ms / DAY_MS),
-    years: ms / (365.2425 * DAY_MS),
-  };
-}
+const copyInto = (from, to) => {
+  for (const [key, value] of from) to.set(key, value);
+};
 
-// ---- tick --------------------------------------------------------------
-let lastSrMinute = -1;
+// ---- tick: once a second -------------------------------------------------
+let lastMinute = -1;
 function tick(now) {
-  prevValues.clear();
-  for (const [k, v] of values) prevValues.set(k, v);
   computeInto(state.settings, spanMs(now), values);
-  const pulsed = renderer.update(values, prevValues.size ? prevValues : null);
+  const pulsed = renderer.update(values, lastTick.size ? lastTick : null);
   for (const system of pulsed) body.pulse(system);
+  copyInto(values, lastTick);
 
-  const age = exactAge(now);
-  renderer.updateRenewal(age ? age.days : null);
-  updateAgeLine(now, age);
-  updateMilestones(now, age);
-  updateAmbient(now, age);
+  const ageMs = birth == null ? null : Math.max(0, now - birth);
+  $("age").hidden = ageMs == null;
+  $("birth-form").hidden = ageMs != null;
+  $("milestones").hidden = ageMs == null;
+  if (ageMs != null) {
+    setNumber($("age-seconds"), formatValue(ageMs / 1000));
+    setNumber($("age-days"), formatValue(ageMs / DAY_MS));
+    setNumber($("age-years"), yearsText(ageMs));
+    computeInto(state.settings, ageMs, life);
+    life.set("daysAlive", Math.floor(ageMs / DAY_MS));
+    checkMilestones(now);
+  }
+  renderer.updateRenewal(ageMs == null ? null : ageMs / DAY_MS);
+  updateAmbient(now, ageMs);
 
-  // Screen-reader summary once a minute, not once a second.
+  // Once a minute: the screen-reader summary, and the last-visit time that
+  // lets a milestone crossed while the page is closed be celebrated later.
   const minute = Math.floor(now / 60000);
-  if (minute !== lastSrMinute) {
-    lastSrMinute = minute;
-    $("sr-summary").textContent = age
-      ? `You are ${age.days.toLocaleString("en-US")} days old. Your heart has beaten about ${formatCompact(lifeValues.get("heartbeats") || 0)} times.`
-      : "Counters are running. Add your birthdate in Your details for lifetime numbers.";
-  }
-}
-
-function updateAgeLine(now, age) {
-  const el = $("age-line");
-  if (!age) {
-    el.textContent = "Add your birthdate under “Your details” and the lifetime numbers become yours.";
-    return;
-  }
-  el.innerHTML =
-    `You are <span class="exact">${age.years.toFixed(7)}</span> years old · ` +
-    `<span class="exact">${age.days.toLocaleString("en-US")}</span> days · ` +
-    `<span class="exact">${age.seconds.toLocaleString("en-US")}</span> seconds of being alive.`;
-  void now;
-}
-
-function updateMilestones(now, age) {
-  const b = birthMs();
-  if (b == null || !age) {
-    $("next-milestone").textContent = "";
-    return;
-  }
-  computeInto(state.settings, Math.max(0, now - b), lifeValues);
-  lifeValues.set("daysAlive", age.days);
-  if (!milestonesArmed) {
-    // First run with a birthdate: silently mark the past as seen.
-    for (const id of alreadyPassed(lifeValues)) state.seenMilestones.add(id);
-    milestonesArmed = true;
+  if (minute !== lastMinute) {
+    lastMinute = minute;
     persist();
-  } else if (prevLife) {
-    const fired = crossedMilestones(prevLife, lifeValues, state.seenMilestones);
-    for (const m of fired) {
-      state.seenMilestones.add(m.id);
-      showMilestone(m);
-    }
-    if (fired.length) persist();
+    $("sr-summary").textContent = ageMs == null
+      ? "Counters are running. Add your birthdate for lifetime numbers."
+      : `You are ${formatValue(ageMs / DAY_MS)} days old. Your heart has beaten about ${formatCompact(life.get("heartbeats"))} times.`;
   }
-  prevLife = new Map(lifeValues);
+}
 
-  const next = nextMilestone(lifeValues, state.seenMilestones);
-  $("next-milestone").textContent = next
-    ? `Coming up: ${next.milestone.title} — you are ${(next.fraction * 100).toFixed(1)}% of the way there.`
-    : "";
+const yearsText = (ageMs) => (ageMs / (365.2425 * DAY_MS)).toFixed(7);
+
+// ---- milestones ----------------------------------------------------------
+function checkMilestones(now) {
+  let fired;
+  if (milestonesArmed) {
+    fired = crossedMilestones(lastLife, life, state.seenMilestones);
+  } else {
+    // First tick for this birthdate. Celebrate what fell since the last
+    // visit; mark everything older as seen without a fuss.
+    fired = state.preview
+      ? []
+      : missedMilestones(state.settings, birth, state.lastVisitMs, now, state.seenMilestones);
+    for (const id of alreadyPassed(life)) state.seenMilestones.add(id);
+    milestonesArmed = true;
+  }
+  copyInto(life, lastLife);
+  for (const m of fired) state.seenMilestones.add(m.id);
+  if (fired.length) {
+    showMilestone(fired.at(-1));
+    persist();
+  }
+  renderer.updateMilestones(upcomingMilestones(state.settings, birth, now), now);
 }
 
 function showMilestone(m) {
-  $("milestone-title").textContent = `Milestone: ${m.title}`;
+  $("milestone-title").textContent = m.title;
   $("milestone-plain").textContent = m.plain;
   $("milestone-banner").hidden = false;
 }
@@ -162,196 +154,233 @@ $("milestone-close").addEventListener("click", () => {
   $("milestone-banner").hidden = true;
 });
 
-// ---- views -------------------------------------------------------------
+// ---- views ---------------------------------------------------------------
 const VIEW_NOTES = {
-  open: "Counting from the moment you opened this page. Leave it open — it is built for that.",
+  open: "Counting from the moment you opened this page.",
   today: "Counting from midnight, your local time.",
-  life: "Counting from your birthdate, at daily-average rates. About, not exact — bodies differ.",
+  life: "Counting from the day you were born, at average rates. About, not exact.",
 };
-for (const btn of document.querySelectorAll(".view-btn")) {
-  btn.addEventListener("click", () => {
-    state.view = btn.dataset.view;
-    for (const b of document.querySelectorAll(".view-btn")) {
-      b.classList.toggle("is-active", b === btn);
-    }
-    $("view-note").textContent =
-      state.view === "life" && birthMs() == null
-        ? "Add your birthdate under “Your details” first — then this view is your whole life."
-        : VIEW_NOTES[state.view];
+const viewButtons = [...document.querySelectorAll("[data-view]")];
+function setView(view) {
+  state.view = view;
+  for (const b of viewButtons) b.setAttribute("aria-pressed", String(b.dataset.view === view));
+  $("view-note").textContent = view === "life" && birth == null
+    ? "Add your birthdate and this becomes your whole life."
+    : VIEW_NOTES[view];
+  lastTick.clear();
+}
+for (const b of viewButtons) {
+  b.addEventListener("click", () => {
+    setView(b.dataset.view);
     tick(Date.now());
+    if (b.dataset.view === "life" && birth == null) openSettings();
   });
 }
-$("view-note").textContent = VIEW_NOTES.open;
 
-// ---- settings ----------------------------------------------------------
-function fillSettingsForm() {
+// ---- settings ------------------------------------------------------------
+const clearButton = $("btn-clear");
+const todayText = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+$("hero-birthdate").max = todayText();
+
+function openSettings() {
   $("in-birthdate").value = state.settings.birthdate || "";
+  $("in-birthdate").max = todayText();
   $("in-heart").value = state.settings.heartRate;
   $("in-weight").value = state.settings.weightKg;
   $("in-sleep").value = state.settings.sleepHoursPerDay;
+  disarmClear();
+  $("settings").showModal();
 }
-fillSettingsForm();
-$("btn-settings").addEventListener("click", () => {
-  const panel = $("settings");
-  panel.hidden = !panel.hidden;
-  $("btn-settings").setAttribute("aria-expanded", String(!panel.hidden));
-});
-$("settings-form").addEventListener("submit", (e) => {
-  e.preventDefault();
-  const clamp = (v, lo, hi, fallback) => {
-    const n = Number(v);
-    return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : fallback;
-  };
-  state.settings = {
-    birthdate: $("in-birthdate").value || null,
-    heartRate: clamp($("in-heart").value, 35, 140, 70),
-    weightKg: clamp($("in-weight").value, 30, 250, 60),
-    sleepHoursPerDay: clamp($("in-sleep").value, 4, 12, 8),
-  };
+
+function applySettings(settings) {
+  const hadBirth = birth != null;
+  state.settings = settings;
+  state.preview = false;
+  readBirth();
   milestonesArmed = false;
-  prevLife = null;
-  persist();
-  applyRates();
+  state.lastVisitMs = null; // edited details are not missed milestones
+  setView(birth != null && !hadBirth ? "life" : birth == null && state.view === "life" ? "today" : state.view);
   tick(Date.now());
+  persist();
+}
+
+$("btn-settings").addEventListener("click", openSettings);
+$("settings-form").addEventListener("submit", () => {
+  const read = (id, lo, hi, fallback) => {
+    const n = Number($(id).value);
+    return $(id).value !== "" && Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : fallback;
+  };
+  applySettings({
+    birthdate: $("in-birthdate").value || null,
+    heartRate: read("in-heart", 35, 140, DEFAULT_SETTINGS.heartRate),
+    weightKg: read("in-weight", 30, 250, DEFAULT_SETTINGS.weightKg),
+    sleepHoursPerDay: read("in-sleep", 4, 12, DEFAULT_SETTINGS.sleepHoursPerDay),
+  });
 });
-$("btn-clear").addEventListener("click", () => {
+$("birth-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  applySettings({ ...state.settings, birthdate: $("hero-birthdate").value });
+});
+
+// Forgetting cannot be undone, so it takes a second click.
+function disarmClear() {
+  clearButton.textContent = "Forget my details";
+  clearButton.dataset.armed = "";
+}
+clearButton.addEventListener("click", () => {
+  if (!clearButton.dataset.armed) {
+    clearButton.dataset.armed = "yes";
+    clearButton.textContent = "Erase everything? Click again";
+    return;
+  }
   clearState();
-  state.settings = { ...DEFAULT_SETTINGS };
   state.seenMilestones = new Set();
   state.firstOpenMs = Date.now();
-  milestonesArmed = false;
-  prevLife = null;
-  fillSettingsForm();
-  applyRates();
-  tick(Date.now());
+  applySettings({ ...DEFAULT_SETTINGS });
+  showFirstOpen();
+  $("settings").close();
 });
-
-function applyRates() {
-  $("viz-heart-rate").textContent = state.settings.heartRate;
-  body.setRates(state.settings.heartRate, 14);
+for (const b of document.querySelectorAll("[data-close]")) {
+  b.addEventListener("click", () => b.closest("dialog").close());
 }
-applyRates();
 
-// ---- share card --------------------------------------------------------
-$("btn-card").addEventListener("click", () => {
-  const now = Date.now();
-  const age = exactAge(now);
-  const b = birthMs();
-  const life = new Map();
-  computeInto(state.settings, b == null ? now - state.openedAtMs : now - b, life);
-  downloadCard(makeShareCard({
-    ageText: age ? `${age.years.toFixed(2)} years old` : "What your body is doing right now",
-    heartbeats: life.get("heartbeats"),
-    breaths: life.get("breaths"),
-    newCells: life.get("newCells"),
-    daysAlive: age ? age.days : null,
-  }));
+// ---- share card ------------------------------------------------------------
+let card = null;
+$("btn-card").addEventListener("click", async () => {
+  const ageMs = birth == null ? null : Date.now() - birth;
+  const totals = computeInto(state.settings, ageMs ?? DAY_MS, new Map());
+  card = await makeShareCard({
+    heartbeats: totals.get("heartbeats"),
+    breaths: totals.get("breaths"),
+    newCells: totals.get("newCells"),
+    daysAlive: ageMs == null ? null : Math.floor(ageMs / DAY_MS),
+  });
+  card.setAttribute("role", "img");
+  card.setAttribute("aria-label", "Your share card, with the drawn body and your headline numbers");
+  $("card-preview").replaceChildren(card);
+  $("card-dialog").showModal();
 });
+$("btn-download").addEventListener("click", () => card && downloadCard(card));
 
-// ---- ambient mode ------------------------------------------------------
-async function setAmbient(on) {
+// ---- ambient mode ------------------------------------------------------------
+async function holdScreenAwake() {
+  // Browsers drop the lock whenever the tab is hidden, so this also runs on
+  // every return. A bonus where supported, never a requirement.
+  if (!state.ambient || document.hidden) return;
+  try {
+    const lock = await navigator.wakeLock?.request("screen");
+    if (state.ambient) state.wakeLock = lock;
+    else lock?.release();
+  } catch { /* not supported or refused */ }
+}
+
+let awakeTimer = 0;
+function showLeaveButton() {
+  if (!state.ambient) return;
+  document.body.classList.add("is-awake");
+  clearTimeout(awakeTimer);
+  awakeTimer = setTimeout(() => document.body.classList.remove("is-awake"), 4000);
+}
+
+function setAmbient(on) {
+  if (state.ambient === on) return;
   state.ambient = on;
-  $("ambient").hidden = !on;
+  document.body.classList.toggle("is-ambient", on);
   if (on) {
-    // Keep the screen awake for wall/tablet use where supported.
-    try {
-      state.wakeLock = await navigator.wakeLock?.request("screen");
-    } catch { /* wake lock is a bonus, never a requirement */ }
+    window.scrollTo(0, 0);
+    holdScreenAwake();
+    showLeaveButton();
     tick(Date.now());
   } else {
-    try { await state.wakeLock?.release(); } catch { /* already released */ }
+    state.wakeLock?.release().catch(() => {});
     state.wakeLock = null;
+    $("btn-ambient").focus();
   }
 }
-$("btn-ambient").addEventListener("click", () => setAmbient(true));
-$("ambient").addEventListener("click", () => setAmbient(false));
+$("btn-ambient").addEventListener("click", (e) => {
+  e.stopPropagation();
+  setAmbient(true);
+});
+document.addEventListener("click", () => state.ambient && setAmbient(false));
+document.addEventListener("pointermove", showLeaveButton);
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && state.ambient) setAmbient(false);
+  if (e.key === "Escape") setAmbient(false);
 });
 
-function updateAmbient(now, age) {
+function updateAmbient(now, ageMs) {
   if (!state.ambient) return;
-  const hour = new Date(now).getHours();
-  const night = hour >= 22 || hour < 6;
-  $("ambient-age").textContent = age
-    ? `${age.years.toFixed(7)} years alive`
-    : "You are alive, and working.";
-  $("ambient-line").textContent = age
-    ? `about ${formatCompact(lifeValues.get("heartbeats") || 0)} heartbeats so far${night ? " · night rhythm: slower, quieter" : ""}`
-    : "add your birthdate for lifetime numbers";
-  $("ambient-clock").textContent = new Date(now).toLocaleTimeString([], {
-    hour: "2-digit", minute: "2-digit", second: "2-digit",
-  });
+  const date = new Date(now);
+  const hour = date.getHours();
+  document.body.classList.toggle("is-night", hour >= 22 || hour < 6);
+  // A slow wander, derived from the clock like everything else.
+  const minute = Math.floor(now / 60000);
+  document.body.style.setProperty("--drift-x", `${(Math.sin(minute / 7) * 14).toFixed(1)}px`);
+  document.body.style.setProperty("--drift-y", `${(Math.cos(minute / 11) * 10).toFixed(1)}px`);
+  setNumber($("ambient-age"), ageMs == null ? "You are alive" : `${yearsText(ageMs)} years`);
+  $("ambient-line").textContent = ageMs == null
+    ? `About ${formatCompact(values.get("heartbeats"))} heartbeats ${state.view === "today" ? "today" : "this visit"}`
+    : `About ${formatCompact(life.get("heartbeats"))} heartbeats so far`;
+  setNumber($("ambient-clock"), date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
 }
 
-// ---- animation: heart, breath ring, drifting cells ---------------------
-// Fixed particle set, rAF only while visible, off for reduced motion.
-const cellsCanvas = $("cells");
-const cellsCtx = cellsCanvas.getContext("2d");
-const PARTICLES = Array.from({ length: 64 }, (_, i) => ({
-  x: (i * 0.61803) % 1,
-  y: (i * 0.754877) % 1,
-  r: 1 + ((i * 37) % 30) / 10,
-  speed: 0.004 + ((i * 13) % 10) / 4000,
-  hue: i % 3,
-}));
-let animRunning = false;
-function animate(t) {
-  if (!animRunning) return;
-  const bpm = state.settings.heartRate * (state.ambient ? 0.9 : 1);
-  const beat = Math.pow(Math.max(0, Math.sin((t / 1000) * (bpm / 60) * Math.PI * 2)), 3);
-  const breath = 0.5 + 0.5 * Math.sin((t / 1000) * (14 / 60) * Math.PI * 2);
-  $("heart").style.transform = `scale(${1 + beat * 0.09})`;
-  $("ambient-heart").style.transform = `scale(${1 + beat * 0.09})`;
-  const ring = $("breath-ring");
-  ring.style.transform = `scale(${0.92 + breath * 0.16})`;
-  ring.style.opacity = String(0.45 + breath * 0.55);
+// ---- animation -----------------------------------------------------------
+// About 30 frames a second while visible; numbers refresh on every third.
+// With reduced motion the body holds still and the numbers tick once a second.
+const rateOf = (id) => COUNTERS.find((c) => c.id === id).ratePerSecond(state.settings);
+const pose = { beats: 0, breaths: 0, blinks: 0, seconds: 0 };
+const STILL = { beats: 0.6, breaths: 0.2, blinks: 0.5, seconds: 0 };
+let raf = 0;
+let lastFrame = 0;
+let frames = 0;
 
-  const w = window.innerWidth;
-  const h = window.innerHeight;
-  if (cellsCanvas.width !== w || cellsCanvas.height !== h) {
-    cellsCanvas.width = w;
-    cellsCanvas.height = h;
-  }
-  cellsCtx.clearRect(0, 0, w, h);
-  const colors = ["255,107,107", "127,212,255", "242,193,78"];
-  for (const p of PARTICLES) {
-    p.y -= p.speed / 60;
-    if (p.y < -0.02) p.y = 1.02;
-    cellsCtx.fillStyle = `rgba(${colors[p.hue]},0.35)`;
-    cellsCtx.beginPath();
-    cellsCtx.arc(p.x * w, p.y * h, p.r, 0, Math.PI * 2);
-    cellsCtx.fill();
-  }
-  requestAnimationFrame(animate);
+function frame(t) {
+  raf = requestAnimationFrame(frame);
+  if (t - lastFrame < 30) return;
+  lastFrame = t;
+  drawNow();
 }
-function setAnimation(on) {
-  if (reducedMotion) return;
-  if (on && !animRunning) {
-    animRunning = true;
-    requestAnimationFrame(animate);
-  } else if (!on) {
-    animRunning = false;
-  }
+
+function drawNow() {
+  const now = Date.now();
+  const span = spanMs(now);
+  pose.beats = valueAt(rateOf("heartbeats"), span);
+  pose.breaths = valueAt(rateOf("breaths"), span);
+  pose.blinks = valueAt(rateOf("blinks"), span);
+  pose.seconds = (now / 1000) % 1e6;
+  body.draw(pose);
+  frames = (frames + 1) % 3;
+  if (frames === 0) renderer.update(computeInto(state.settings, span, values), null);
 }
+
+function updateAnimation() {
+  cancelAnimationFrame(raf);
+  raf = 0;
+  if (motionQuery.matches) {
+    body.draw(STILL);
+    return;
+  }
+  drawNow(); // a correct first picture, even before the browser animates
+  if (!document.hidden) raf = requestAnimationFrame(frame);
+}
+motionQuery.addEventListener("change", updateAnimation);
 document.addEventListener("visibilitychange", () => {
-  setAnimation(!document.hidden);
-  if (document.hidden) body.stop();
-  else body.start();
+  updateAnimation();
+  holdScreenAwake();
+  if (document.hidden) persist();
 });
 
-// ---- open-since line + go ----------------------------------------------
-const first = new Date(state.firstOpenMs);
-$("open-since").textContent =
-  `You first opened this page on ${first.toLocaleDateString([], { year: "numeric", month: "long", day: "numeric" })}. ` +
-  "It remembers that, and your milestones, in this browser only.";
-
-for (const b of document.querySelectorAll(".view-btn")) {
-  b.classList.toggle("is-active", b.dataset.view === state.view);
+// ---- go --------------------------------------------------------------------
+function showFirstOpen() {
+  const date = new Date(state.firstOpenMs).toLocaleDateString([], { year: "numeric", month: "long", day: "numeric" });
+  $("open-since").textContent =
+    `You first opened this page on ${date}. It remembers that, and your milestones, in this browser only.`;
 }
-$("view-note").textContent = VIEW_NOTES[state.view];
-
-const ticker = new Ticker(tick);
-ticker.start();
+showFirstOpen();
+setView(state.view);
+new Ticker(tick).start();
+updateAnimation();
+body.init().then(updateAnimation);
 if (params.get("ambient") === "1") setAmbient(true);
-setAnimation(!document.hidden);

@@ -1,7 +1,7 @@
 // app/controllers/storage.js
 //
 // Persistence with a hard size bound. Everything the page remembers fits
-// in one small JSON object: settings, first-open time, seen milestone ids.
+// in one small JSON object: settings, first-open and last-visit times, seen milestone ids.
 // No history, no logs, no arrays that grow with time. If storage is
 // unavailable (private mode, quota), the page simply runs without memory.
 
@@ -17,6 +17,7 @@ export function loadState() {
     return {
       settings: parsed.settings && typeof parsed.settings === "object" ? parsed.settings : {},
       firstOpenMs: Number.isFinite(parsed.firstOpenMs) ? parsed.firstOpenMs : null,
+      lastVisitMs: Number.isFinite(parsed.lastVisitMs) ? parsed.lastVisitMs : null,
       seenMilestones: Array.isArray(parsed.seenMilestones)
         ? parsed.seenMilestones.filter((x) => typeof x === "string").slice(0, MAX_MILESTONES)
         : [],
@@ -31,6 +32,7 @@ export function saveState(state) {
     const bounded = {
       settings: state.settings,
       firstOpenMs: state.firstOpenMs,
+      lastVisitMs: state.lastVisitMs,
       seenMilestones: [...state.seenMilestones].slice(0, MAX_MILESTONES),
     };
     localStorage.setItem(KEY, JSON.stringify(bounded));

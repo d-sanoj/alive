@@ -5,138 +5,141 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Alive — what your body is doing right now</title>
 <meta name="description" content="A living page that shows your body working in real time: heartbeats, breaths, new cells, renewal cycles and milestones. Designed to stay open for years. Nothing leaves your browser.">
-<meta name="theme-color" content="#0b0e13">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 88C20 62 8 44 8 30 8 16 18 7 31 7c8 0 15 4 19 11 4-7 11-11 19-11 13 0 23 9 23 23 0 14-12 32-42 58z' fill='%23ff6b6b'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#2f0913">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 88C20 62 8 44 8 30 8 16 18 7 31 7c8 0 15 4 19 11 4-7 11-11 19-11 13 0 23 9 23 23 0 14-12 32-42 58z' fill='%23ff4038'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="app/styles.css">
+<!-- Only fetched if a 3D model is added; see app/models/config.js. -->
+<script type="importmap">
+{ "imports": {
+  "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+} }
+</script>
 </head>
 <body>
-<canvas id="cells" aria-hidden="true"></canvas>
-
-<header class="hero">
-  <div class="hero-text">
-    <h1>Alive</h1>
-    <p class="tagline">What your body is doing right now.</p>
-    <p class="sub">Your heart, lungs, blood, skin, gut, kidneys and brain never stop.
-    This page shows them working, live — and it is built to stay open for years,
-    on a spare screen, quietly counting. Nothing leaves your browser.</p>
-    <div class="hero-actions">
-      <button id="btn-ambient" type="button">Ambient mode</button>
-      <button id="btn-card" type="button">Make a share card</button>
-      <button id="btn-settings" type="button" aria-expanded="false">Your details</button>
-    </div>
-    <p id="age-line" class="age-line" role="status"></p>
-  </div>
-
-  <div class="hero-viz" aria-hidden="true">
-    <div class="breath-ring" id="breath-ring"></div>
-    <svg id="heart" viewBox="0 0 100 100" role="img" aria-label="A beating heart">
-      <defs>
-        <radialGradient id="heartGrad" cx="38%" cy="32%" r="80%">
-          <stop offset="0%" stop-color="#ffb3ab"/>
-          <stop offset="45%" stop-color="#ff6b6b"/>
-          <stop offset="100%" stop-color="#c92a42"/>
-        </radialGradient>
-      </defs>
-      <path d="M50 88C20 62 8 44 8 30 8 16 18 7 31 7c8 0 15 4 19 11 4-7 11-11 19-11 13 0 23 9 23 23 0 14-12 32-42 58z" fill="url(#heartGrad)"/>
-    </svg>
-    <p class="viz-caption"><span id="viz-heart-rate">70</span> beats a minute ·
-      <span id="viz-breath-rate">14</span> breaths a minute<br>
-      <span class="viz-note">the ring breathes, the heart beats</span></p>
+<header class="top">
+  <p class="brand">Alive</p>
+  <nav class="span" aria-label="Count from">
+    <button type="button" data-view="open">This visit</button>
+    <button type="button" data-view="today">Today</button>
+    <button type="button" data-view="life">Your life</button>
+  </nav>
+  <div class="tools">
+    <button id="btn-ambient" type="button">Ambient</button>
+    <button id="btn-card" type="button">Share card</button>
+    <button id="btn-settings" type="button">Your details</button>
   </div>
 </header>
 
-<section class="body-stage" aria-label="Your body systems, live">
-  <div id="body-container" class="body-container">
-    <canvas id="body-canvas" width="360" height="520"></canvas>
+<main>
+<section class="hero">
+  <div class="hero-text">
+    <h1>What your body is doing right now</h1>
+
+    <div id="age" class="age" hidden>
+      <p>You have been alive for</p>
+      <p class="age-seconds"><span id="age-seconds" class="num"></span> seconds</p>
+      <p><span id="age-days" class="num"></span> days, or <span id="age-years" class="num"></span> years</p>
+    </div>
+
+    <form id="birth-form" class="birth" hidden>
+      <label for="hero-birthdate">When were you born?</label>
+      <div class="birth-row">
+        <input type="date" id="hero-birthdate" min="1900-01-01" required>
+        <button type="submit" class="primary">Count my life</button>
+      </div>
+      <p>It stays in this browser. Nothing is sent anywhere.</p>
+    </form>
+
+    <p class="lede">Each time the heart here squeezes, the heartbeat count goes up by one.
+    The lungs fill on every counted breath, the eyes close on every counted blink,
+    and the blood moves with the beat.</p>
+    <p id="view-note" class="view-note"></p>
   </div>
-  <div class="body-legend">
-    <h2>Your systems, live</h2>
-    <p>Each light is a body system. It pulses as that system's counters tick below —
-    the heart with every beat, the lungs with every breath.</p>
-    <ul id="system-legend"></ul>
-    <p class="fine" id="body-mode-note">Animated body shown. A 3D body model can be dropped in
-    as a single file — see the repo README.</p>
+
+  <div class="stage" id="stage">
+    <div id="body-container" class="body-container"></div>
+    <div id="callouts" class="callouts"></div>
   </div>
+
+  <div class="ambient-panel">
+    <p class="ambient-age"><span id="ambient-age" class="num"></span></p>
+    <p id="ambient-line"></p>
+    <p class="ambient-clock"><span id="ambient-clock" class="num"></span></p>
+  </div>
+  <button id="btn-leave-ambient" type="button">Leave ambient mode</button>
 </section>
 
-<section id="settings" class="settings" hidden>
-  <h2>Your details</h2>
-  <p>Stored only in this browser. Used to make the lifetime numbers yours.</p>
-  <form id="settings-form">
-    <label>Birthdate
-      <input type="date" id="in-birthdate" min="1900-01-01">
-    </label>
-    <label>Resting heart rate (beats a minute)
-      <input type="number" id="in-heart" min="35" max="140" step="1">
-    </label>
-    <label>Weight (kg)
-      <input type="number" id="in-weight" min="30" max="250" step="1">
-    </label>
-    <label>Sleep (hours a night, assumed)
-      <input type="number" id="in-sleep" min="4" max="12" step="0.5">
-    </label>
-    <button type="submit">Save</button>
-    <button type="button" id="btn-clear">Forget my details</button>
-  </form>
+<section id="milestones" class="band milestones" hidden>
+  <h2>Coming up for you</h2>
+  <ol id="milestone-list"></ol>
 </section>
 
-<div id="milestone-banner" class="milestone-banner" hidden role="alert">
-  <strong id="milestone-title"></strong>
-  <span id="milestone-plain"></span>
-  <button type="button" id="milestone-close" aria-label="Dismiss milestone">×</button>
-</div>
+<section class="band ledger">
+  <h2>Every system, counted</h2>
+  <div id="systems"></div>
+</section>
 
-<nav class="views" aria-label="Time span">
-  <button type="button" data-view="open" class="view-btn is-active">Since you opened this page</button>
-  <button type="button" data-view="today" class="view-btn">Today</button>
-  <button type="button" data-view="life" class="view-btn">Your whole life</button>
-</nav>
-<p id="view-note" class="view-note"></p>
-<p id="next-milestone" class="next-milestone"></p>
-
-<main id="systems"></main>
-
-<section class="renewal">
+<section class="band renewal">
   <h2>How often you are rebuilt</h2>
-  <p class="section-sub">Parts of you are replaced on cycles from days to years.
-  If you entered your birthdate, each bar shows which generation of that part you are on.</p>
+  <p class="intro">Parts of you are replaced on cycles that run from days to years. An average, not a scan.</p>
   <div id="renewal-list"></div>
-  <h3>And the parts that are not replaced</h3>
-  <p class="section-sub">Aging is also this: a few parts you keep for life, and cycles that slow down.</p>
-  <div id="nonrenewing-list" class="nonrenewing"></div>
 </section>
 
-<section class="honesty">
+<section class="band kept">
+  <h2>The parts you keep for life</h2>
+  <p class="intro">Aging is also this: a few parts are never replaced, and some cycles slow down.</p>
+  <div id="nonrenewing-list" class="kept-list"></div>
+</section>
+
+<section class="band honesty">
   <h2>Honest numbers</h2>
-  <p>Every rate on this page comes from a published source, linked on each card.
-  They are daily averages for a healthy adult, so they already include sleep and quiet hours.
-  Your body will differ — that is why the page says <em>about</em>. This is wonder, not medicine:
-  it cannot diagnose anything.</p>
-  <p>Simple “your life in numbers” calculators already exist. This is a different thing:
-  a living companion designed to stay open for years without drifting, leaking memory, or
-  losing count — with animated systems, milestones, a night rhythm, and open code with
-  longevity tests you can run yourself.</p>
-  <p id="open-since" class="open-since"></p>
-</section>
-
-<footer>
-  <p>Alive · open source (MIT) · <a id="repo-link" href="https://github.com/d-sanoj/alive">github.com/d-sanoj/alive</a></p>
-  <p class="fine">Leave it open for 200 days: every counter is computed from the clock, never accumulated,
-  so it cannot drift. Your browser or computer may still sleep, update, or kill the tab —
-  reopen it and the numbers are instantly correct again.</p>
-</footer>
-
-<div id="ambient" class="ambient" hidden>
-  <div class="ambient-inner">
-    <svg id="ambient-heart" viewBox="0 0 100 100" aria-hidden="true">
-      <path d="M50 88C20 62 8 44 8 30 8 16 18 7 31 7c8 0 15 4 19 11 4-7 11-11 19-11 13 0 23 9 23 23 0 14-12 32-42 58z" fill="#ff6b6b"/>
-    </svg>
-    <p class="ambient-age" id="ambient-age"></p>
-    <p class="ambient-line" id="ambient-line"></p>
-    <p class="ambient-clock" id="ambient-clock"></p>
-    <p class="ambient-hint">click anywhere or press Esc to leave ambient mode</p>
+  <div class="honesty-text">
+    <p>Every rate on this page comes from a published source, linked beside its number.
+    They are daily averages for a healthy adult, so they already include sleep and quiet hours.
+    Your body will differ, which is why the page says <em>about</em>. This is wonder, not medicine:
+    it cannot diagnose anything.</p>
+    <p>Leave it open for 200 days. Every counter is computed from the clock, never added up,
+    so it cannot drift. Your browser or computer may still sleep, update or close the tab.
+    Reopen it and the numbers are right again.</p>
+    <p id="open-since"></p>
   </div>
+  <footer>
+    <p>Alive is open source (MIT): <a href="https://github.com/d-sanoj/alive">github.com/d-sanoj/alive</a></p>
+  </footer>
+</section>
+</main>
+
+<div id="milestone-banner" class="toast" role="status" hidden>
+  <p><strong id="milestone-title"></strong> <span id="milestone-plain"></span></p>
+  <button type="button" id="milestone-close">Dismiss</button>
 </div>
+
+<dialog id="settings" aria-labelledby="settings-title">
+  <form id="settings-form" method="dialog">
+    <h2 id="settings-title">Your details</h2>
+    <p>These make the lifetime numbers yours. They are stored only in this browser.</p>
+    <label>Birthdate <input type="date" id="in-birthdate" min="1900-01-01"></label>
+    <label>Resting heart rate, beats a minute <input type="number" id="in-heart" min="35" max="140" step="1"></label>
+    <label>Weight, kg <input type="number" id="in-weight" min="30" max="250" step="1"></label>
+    <label>Sleep, hours a night <input type="number" id="in-sleep" min="4" max="12" step="0.5"></label>
+    <div class="dialog-actions">
+      <button type="submit" class="primary">Save</button>
+      <button type="button" data-close>Cancel</button>
+      <button type="button" id="btn-clear" class="quiet">Forget my details</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="card-dialog" aria-labelledby="card-title">
+  <h2 id="card-title">Your share card</h2>
+  <div id="card-preview"></div>
+  <p>Made in this browser. Nothing is uploaded.</p>
+  <div class="dialog-actions">
+    <button type="button" id="btn-download" class="primary">Download image</button>
+    <button type="button" data-close>Close</button>
+  </div>
+</dialog>
 
 <p id="sr-summary" class="sr-only" aria-live="polite"></p>
 

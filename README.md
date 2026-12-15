@@ -8,10 +8,12 @@ Your body makes about 330 billion new cells, filters about 142 litres of
 blood through your kidneys, grows metres of hair across all strands, and
 recycles roughly your own body weight in ATP — every single day, mostly
 without you noticing. **Alive** puts those systems on one calm, animated
-page: a beating heart, a breathing ring, a body whose systems light up as
-their counters tick, exact age to the second, renewal cycles ("which
-generation of skin are you on?"), milestones worth celebrating, an ambient
-night mode for a spare screen, and a shareable card of your numbers.
+page: a drawn body whose heart squeezes each time the heartbeat count goes
+up, whose lungs fill on every counted breath, and whose blood moves with the
+beat. Around it: your exact age to the second, renewal cycles ("which
+generation of skin are you on?"), the dates of your next milestones, an
+ambient mode for a spare screen that dims at night, and a shareable card of
+your numbers.
 
 ![Alive screenshot](docs/screenshot.png)
 
@@ -36,7 +38,7 @@ The page itself will not drift, leak, or break:
   drift and no increment to miss while the tab sleeps. Wake after a year
   and the first frame is already correct.
 - **Fixed memory.** The DOM is built once; per-second updates touch text
-  nodes only when the displayed string changes. No history, no logs, no
+  only when the displayed string changes. No history, no logs, no
   arrays that grow with time. Persisted state is one small JSON object.
 - **One self-correcting timer**, aligned to the wall clock, stopped
   entirely while the tab is hidden (zero CPU, zero battery), firing once
@@ -44,7 +46,11 @@ The page itself will not drift, leak, or break:
 - **Calendar-correct**: leap years, DST days, timezone travel, and clock
   changes are handled; a backwards clock holds values instead of counting
   down.
-- **Milestones fire exactly once**, even if crossed while asleep.
+- **Milestones fire exactly once**, even if crossed while the tab was
+  asleep or the page was closed.
+- **The picture cannot disagree with the numbers.** The heart, lungs, eyes
+  and blood are posed from the fractional part of their own counters, so
+  there is no second clock to keep in sync.
 
 The honest limit: no web page can stop a browser or operating system from
 sleeping, updating, or killing a tab over 200 days. What we guarantee is
@@ -72,24 +78,25 @@ settings live in `localStorage` in your browser only.
 ## The 3D body slot
 
 The centerpiece is pluggable. Drop a GLB human body model at
-`app/assets/body.glb` and the page loads it with Three.js: slow rotation,
-system meshes highlighted as their counters tick, heart mesh pulsing,
-chest breathing. Name meshes after systems where possible (`heart`,
-`lung`, `brain`, `kidney`, `liver`, `gut`, `skin`, `eye`, `bone`…) — see
-`app/models/config.js`. A model exported from a 3D studio such as Tripo
-works; ideally under ~15 MB. Without a model, the animated 2D
-live-systems body is shown instead. Either way the page never breaks.
+`app/assets/body.glb` and the page loads it with Three.js in place of the
+drawn figure: slow rotation, system meshes highlighted as their counters
+tick, heart mesh pulsing, chest breathing. Name meshes after systems where
+possible (`heart`, `lung`, `brain`, `kidney`, `liver`, `gut`, `skin`, `eye`,
+`bone`…) — see `app/models/config.js`. A model exported from a 3D studio
+such as Tripo works; ideally under ~15 MB. If it cannot be loaded, the drawn
+figure stays and the console says why.
 
 ## What's inside
 
 ```
 index.html                  the page
 app/
-  models/                   rates + sources, engine (clock math),
+  models/                   rates + sources, engine (clock math), motion,
                             milestones, renewal cycles, 3D config
-  views/                    fixed-DOM renderer, body (3D/2D), share card
+  views/                    fixed-DOM renderer, the drawn figure, body
+                            animation (drawn/3D), share card
   controllers/              main wiring, one-timer ticker, bounded storage
-  styles.css                dark, calm, animated; reduced-motion aware
+  styles.css                layout and colour; reduced-motion aware
 tests/                      engine + longevity simulations (node --test)
 docs/                       SOURCES.md, LONGEVITY.md, screenshot
 ```
@@ -99,7 +106,7 @@ clock math, views render a fixed DOM, controllers wire time and input.
 
 ## Accessibility
 
-Reduced-motion support (animations off, counters still live), a
+Reduced-motion support (the body holds still, counters stay live), a
 once-a-minute screen-reader summary instead of per-second chatter, focus
 styles, and meaning never carried by colour alone.
 

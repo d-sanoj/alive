@@ -4,8 +4,9 @@ import {
   valueAt, computeAll, anchoredValue, reanchor, startOfLocalDay,
   elapsedTodayMs, parseBirthdate, daysAlive, formatValue, formatCompact, DAY_MS,
 } from "../app/models/engine.js";
-import { crossedMilestones, alreadyPassed, nextMilestone } from "../app/models/milestones.js";
-import { generation } from "../app/models/renewal.js";
+import { crossedMilestones, alreadyPassed, upcomingMilestones, missedMilestones, milestoneTime, MILESTONES } from "../app/models/milestones.js";
+import { generation, ordinal, plainSpan } from "../app/models/renewal.js";
+import { squeeze, inhale, lidClosed } from "../app/models/motion.js";
 import { DEFAULT_SETTINGS } from "../app/models/rates.js";
 
 const S = { ...DEFAULT_SETTINGS, birthdate: "1996-06-15" };
@@ -85,13 +86,51 @@ test("milestone fires exactly once, including after sleep", () => {
     .filter((m) => m.id === "heart-1b").length, 0);
 });
 
-test("alreadyPassed marks history silently; nextMilestone looks ahead", () => {
+test("alreadyPassed marks history silently", () => {
   const values = new Map([["heartbeats", 1.2e9], ["daysAlive", 11000], ["newCells", 5e12]]);
   const passed = alreadyPassed(values);
   assert.ok(passed.has("heart-1b"));
   assert.ok(passed.has("days-10000"));
-  const next = nextMilestone(values, passed);
-  assert.ok(next && next.fraction > 0 && next.fraction < 1);
+});
+
+test("upcoming milestones are soonest first, and land on the counter's own threshold", () => {
+  const birth = parseBirthdate(S.birthdate);
+  const now = birth + 11140 * DAY_MS;
+  const next = upcomingMilestones(S, birth, now, 3);
+  assert.equal(next.length, 3);
+  assert.equal(new Set(next.map((x) => x.milestone.counter)).size, 3);
+  assert.ok(next[0].timeMs > now);
+  for (let i = 1; i < next.length; i++) assert.ok(next[i].timeMs >= next[i - 1].timeMs);
+  for (const m of MILESTONES.filter((x) => x.counter !== "daysAlive")) {
+    const value = computeAll(S, milestoneTime(m, S, birth) - birth).get(m.counter);
+    assert.ok(Math.abs(value - m.threshold) / m.threshold < 1e-9, m.id);
+  }
+});
+
+test("a milestone crossed while the page was closed is found once on return", () => {
+  const birth = parseBirthdate(S.birthdate);
+  const at = birth + 11000 * DAY_MS;
+  const missed = missedMilestones(S, birth, at - DAY_MS, at + DAY_MS, new Set());
+  assert.deepEqual(missed.map((m) => m.id), ["days-11000"]);
+  assert.equal(missedMilestones(S, birth, at - DAY_MS, at + DAY_MS, new Set(["days-11000"])).length, 0);
+  assert.equal(missedMilestones(S, birth, at + 1, at + DAY_MS, new Set()).length, 0);
+  assert.equal(missedMilestones(S, birth, null, at + DAY_MS, new Set()).length, 0); // first visit
+});
+
+test("every milestone id fits in the bounded seen-set", () => {
+  assert.ok(MILESTONES.length <= 64);
+  assert.equal(new Set(MILESTONES.map((m) => m.id)).size, MILESTONES.length);
+});
+
+test("body motion peaks on the beat and stays in range", () => {
+  assert.ok(squeeze(0.08) > 0.9);
+  assert.ok(squeeze(0.9) < 0.05);
+  for (let p = 0; p < 1; p += 0.01) {
+    assert.ok(squeeze(p) >= 0 && squeeze(p) <= 1);
+    assert.ok(inhale(p) >= 0 && inhale(p) <= 1);
+    assert.ok(lidClosed(p) >= 0 && lidClosed(p) <= 1);
+  }
+  assert.ok(inhale(0) < 0.01 && inhale(0.4) > 0.99); // counter ticks as a breath begins
 });
 
 test("renewal generations", () => {
@@ -100,4 +139,11 @@ test("renewal generations", () => {
   assert.equal(g.generation, 11);
   assert.ok(Math.abs(g.fraction - 0.5) < 1e-9);
   assert.equal(generation(3652 * 3, 3652).generation, 4); // 4th skeleton
+});
+
+test("ordinals and plain spans read the way people say them", () => {
+  assert.deepEqual([1, 2, 3, 4, 11, 12, 13, 21, 102, 111, 2786].map(ordinal),
+    ["1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st", "102nd", "111th", "2,786th"]);
+  assert.deepEqual([0.4, 1, 28, 120, 548, 3652].map(plainSpan),
+    ["less than a day", "1 day", "28 days", "4 months", "1.5 years", "10 years"]);
 });

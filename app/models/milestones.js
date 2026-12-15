@@ -5,7 +5,10 @@
 // and crossing detection compares previous vs current value so a milestone
 // crossed while the tab was asleep still fires on wake — once.
 
-export const MILESTONES = [
+import { COUNTERS } from "./rates.js";
+import { DAY_MS } from "./engine.js";
+
+const NAMED = [
   { id: "cells-1t", counter: "newCells", threshold: 1e12,
     title: "One trillion new cells",
     plain: "Your body has rebuilt a trillion cells. That takes about three days." },
@@ -39,7 +42,55 @@ export const MILESTONES = [
   { id: "heart-3b", counter: "heartbeats", threshold: 3e9,
     title: "Three billion heartbeats",
     plain: "Three billion beats. The American Heart Association puts a typical lifetime near 2.5 billion; every beat past that is bonus." },
+  { id: "heart-500m", counter: "heartbeats", threshold: 500e6,
+    title: "500 million heartbeats",
+    plain: "Half a billion beats from one muscle about the size of your fist." },
+  { id: "heart-1500m", counter: "heartbeats", threshold: 1.5e9,
+    title: "1.5 billion heartbeats",
+    plain: "A billion and a half beats, and it has never once stopped to rest." },
 ];
+
+// Every further thousand days, so the next milestone is never more than
+// about 2.7 years away. 10,000 and 20,000 have their own words above.
+const THOUSANDS = [];
+for (let days = 1000; days <= 40000; days += 1000) {
+  if (days === 10000 || days === 20000) continue;
+  const label = days.toLocaleString("en-US");
+  THOUSANDS.push({ id: `days-${days}`, counter: "daysAlive", threshold: days,
+    title: `${label} days alive`, plain: `You have now woken up to ${label} different days.` });
+}
+
+export const MILESTONES = [...NAMED, ...THOUSANDS];
+
+// When a milestone falls, as a timestamp. Counters run at a constant daily
+// average, so this is the closed-form inverse of the counter itself.
+export function milestoneTime(m, settings, birthMs) {
+  if (m.counter === "daysAlive") return birthMs + m.threshold * DAY_MS;
+  const counter = COUNTERS.find((c) => c.id === m.counter);
+  return birthMs + (m.threshold / counter.ratePerSecond(settings)) * 1000;
+}
+
+// The next `count` milestones after `nowMs`, soonest first. Only the nearest
+// per counter, so the list is varied rather than three day counts in a row.
+export function upcomingMilestones(settings, birthMs, nowMs, count = 3) {
+  return MILESTONES
+    .map((milestone) => ({ milestone, timeMs: milestoneTime(milestone, settings, birthMs) }))
+    .filter((x) => x.timeMs > nowMs)
+    .sort((a, b) => a.timeMs - b.timeMs)
+    .filter((x, i, all) => all.findIndex((y) => y.milestone.counter === x.milestone.counter) === i)
+    .slice(0, count);
+}
+
+// Milestones that fell while the page was closed: after the last visit, up
+// to now, not celebrated yet. Oldest first.
+export function missedMilestones(settings, birthMs, lastVisitMs, nowMs, seen) {
+  if (!Number.isFinite(lastVisitMs)) return [];
+  return MILESTONES
+    .map((milestone) => ({ milestone, timeMs: milestoneTime(milestone, settings, birthMs) }))
+    .filter((x) => !seen.has(x.milestone.id) && x.timeMs > lastVisitMs && x.timeMs <= nowMs)
+    .sort((a, b) => a.timeMs - b.timeMs)
+    .map((x) => x.milestone);
+}
 
 // Which milestones were crossed between prevValues and nowValues and are
 // not in `seen`? Pure function; caller persists the returned ids.
@@ -66,18 +117,4 @@ export function alreadyPassed(values) {
     if (get(m.counter) >= m.threshold) passed.add(m.id);
   }
   return passed;
-}
-
-// Next milestone ahead, for the "coming up" line. Returns null if none.
-export function nextMilestone(values, seen) {
-  const get = (k) => (values instanceof Map ? values.get(k) : values[k]) ?? 0;
-  let best = null;
-  for (const m of MILESTONES) {
-    if (seen.has(m.id)) continue;
-    const current = get(m.counter);
-    if (current >= m.threshold) continue;
-    const fraction = current / m.threshold;
-    if (!best || fraction > best.fraction) best = { milestone: m, fraction };
-  }
-  return best;
 }
