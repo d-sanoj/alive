@@ -1,0 +1,12 @@
+{
+  "name": "alive",
+  "version": "1.0.0",
+  "description": "What your body is doing right now \u2014 a living page designed to stay open for years.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "test": "node --expose-gc --test \"tests/*.test.js\"",
+    "serve": "python3 -m http.server 4173"
+  },
+  "license": "MIT"
+}

@@ -1,0 +1,51 @@
+// app/models/renewal.js
+//
+// Body renewal cycles: how often parts of you are replaced, and which
+// "generation" of each part you are currently on. Generation counting is
+// simple division of age by cycle length — an average, not a scan. Some
+// parts barely renew at all, and the page says that too: aging is partly
+// the story of cycles slowing down and a few parts never being replaced.
+
+export const RENEWAL_CYCLES = [
+  { id: "gut", part: "Gut lining", cycleDays: 4, range: "about every 3–5 days",
+    plain: "The lining facing your food, acid, and bacteria is rebuilt constantly.",
+    source: "Sender & Milo 2021 (colon lining about 3.4 days, small intestine about 5.3 days)" },
+  { id: "platelets", part: "Platelets", cycleDays: 8, range: "live about 7–10 days",
+    plain: "The tiny clotting fragments in your blood are short-lived and constantly remade.",
+    source: "Standard hematology references" },
+  { id: "taste", part: "Taste buds", cycleDays: 12, range: "about every 10–14 days",
+    plain: "Why taste recovers after a burn or illness: the sensors themselves are new.",
+    source: "New Scientist, 'The body: the continuum of you'; standard physiology" },
+  { id: "skin", part: "Outer skin", cycleDays: 28, range: "about every 4 weeks in young adults, slower with age",
+    plain: "New skin cells rise from below and shed from the surface. This cycle slows as you age — one visible part of aging.",
+    source: "Dermatology references; shedding rate in rates.js" },
+  { id: "redcells", part: "Red blood cells", cycleDays: 120, range: "live about 120 days",
+    plain: "Each red cell works about four months, then is recycled for parts, iron included.",
+    source: "Stanford Blood Center" },
+  { id: "cellmass", part: "Your weight in new cells", cycleDays: 548, range: "about every 1.5 years by mass",
+    plain: "At about 80 grams of new cells a day, you rebuild roughly your own weight in about a year and a half.",
+    source: "Sender & Milo 2021, Nature Medicine" },
+  { id: "skeleton", part: "Skeleton", cycleDays: 3652, range: "most of it replaced about every 10 years",
+    plain: "Bone is living tissue, removed and relaid patch by patch. Even your skeleton is younger than you are.",
+    source: "Office of the Surgeon General (US), Bone Health and Osteoporosis (2004)" },
+];
+
+// Parts that do not meaningfully renew — the honest other half of aging.
+export const NON_RENEWING = [
+  { part: "Most brain neurons",
+    plain: "You keep most of the neurons you were born with for life. Learning rewires connections more than it replaces cells." },
+  { part: "Heart muscle cells",
+    plain: "Heart cells renew very slowly, well under 1% a year in adults. The beat you feel is mostly the original muscle." },
+  { part: "Eye lens",
+    plain: "The lens of your eye keeps its oldest cells in the centre for life, which is why it stiffens and clouds with age." },
+  { part: "Inner-ear hair cells",
+    plain: "The sound sensors in your inner ear do not regrow in humans. Loud sound damage is permanent." },
+];
+
+// Which generation of a part are you on, and how far through the current
+// cycle? Pure function of age in days.
+export function generation(ageDays, cycleDays) {
+  if (!(ageDays >= 0) || !(cycleDays > 0)) return { generation: 0, fraction: 0 };
+  const exact = ageDays / cycleDays;
+  return { generation: Math.floor(exact) + 1, fraction: exact - Math.floor(exact) };
+}
