@@ -105,13 +105,23 @@ const bezier = (p, t, k) => {
 export class Face {
   // jaw is { mesh, depth } from the body model.
   constructor(THREE, scene, jaw) {
-    const texture = eyeTexture(THREE);
+    // uClear turns the eyes to glass while another part is picked.
+    this.clear = { value: 0 };
+    const eye = new THREE.MeshStandardMaterial({ map: eyeTexture(THREE), roughness: 0.14, envMapIntensity: 0.9, transparent: true });
+    eye.onBeforeCompile = (s) => {
+      s.uniforms.uClear = this.clear;
+      s.fragmentShader = s.fragmentShader
+        .replace("#include <common>", "#include <common>\nuniform float uClear;")
+        .replace("#include <opaque_fragment>", `
+          float outline = pow(1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition))), 2.4);
+          outgoingLight = mix(outgoingLight, vec3(1.0, 0.72, 0.64) * (0.3 + outline), uClear);
+          diffuseColor.a = mix(1.0, 0.03 + outline * 0.3, uClear);
+          #include <opaque_fragment>`);
+    };
     this.eyes = EYES.map(([x, y, z]) => {
       const pivot = new THREE.Group();
-      const ball = new THREE.Mesh(
-        new THREE.SphereGeometry(0.0122, 40, 30),
-        new THREE.MeshStandardMaterial({ map: texture, roughness: 0.14, envMapIntensity: 0.9 }),
-      );
+      const ball = new THREE.Mesh(new THREE.SphereGeometry(0.0122, 40, 30), eye);
+      ball.renderOrder = 1;
       pivot.position.set(x, y, z);
       pivot.add(ball);
       scene.add(pivot);
@@ -175,14 +185,15 @@ export class Face {
     this.tongue.geometry.computeVertexNormals();
   }
 
-  update({ mouth, seconds, look, mouthShown, eyesShown }) {
+  update({ mouth, seconds, look, mouthShown, eyesShown, eyesClear }) {
+    this.clear.value = eyesClear;
     const sway = Math.sin((seconds * 0.8) % (Math.PI * 2));
     this.hinge.rotation.x = mouth * (0.36 + 0.012 * sway);
     this.shape(Math.round(mouth * (0.97 + 0.03 * sway) * 400) / 400);
     this.tongue.visible = this.teeth.visible = mouthShown;
-    for (const eye of this.eyes) {
-      eye.rotation.set(look.y * 0.3, look.x * 0.5, 0);
-      eye.visible = eyesShown;
+    for (const pivot of this.eyes) {
+      pivot.rotation.set(look.y * 0.3, look.x * 0.5, 0);
+      pivot.visible = eyesShown;
     }
   }
 }

@@ -13,7 +13,7 @@ import { squeeze, inhale, fraction } from "../models/motion.js";
 import { buildBlood, buildGut, buildTaste } from "./closeups.js";
 import { Face } from "./face.js";
 import { ORGANS } from "../models/organs.js";
-import { APART, poseAt, scrollAt, smooth, wordsAt } from "../models/path.js";
+import { APART, HOLD, offsetAt, poseAt, scrollAt, smooth, wordsAt } from "../models/path.js";
 
 const SCAN = { from: 0.7, to: 1.85, ms: 2600 }; // the build-up on arrival
 const HEART = { x: 0.021, y: 1.25, z: 0.118, size: 0.088 };
@@ -68,7 +68,8 @@ export class Journey {
     this.ready = false;
     this.at = 0;
     this.pose = {};
-    this.chapter = steps.at(-1);
+    this.chapter = steps.at(-1).querySelector(".explorer");
+    section.style.setProperty("--hold", `${HOLD * 100}vh`);
     this.slot = this.chapter.querySelector(".part-view");
     this.words = steps.map((s) => s.querySelector(".words, .hero-text, .explorer"));
     this.lookAt = { x: 0, y: 0 };
@@ -277,7 +278,7 @@ export class Journey {
     shader.transparent = true;
     mesh.renderOrder = 1;
     this.heartClear = { value: 0 };
-    this.heartDim = 0;
+    this.heartDim = this.eyesDim = 0;
     shader.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, this.uniforms, { uClear: this.heartClear });
       s.fragmentShader = s.fragmentShader
@@ -355,9 +356,9 @@ export class Journey {
     });
     const box = this.view.getBoundingClientRect();
     this.top = box.top;
-    const target = scrollAt(middles, box.top + box.height / 2);
+    const target = scrollAt(middles, box.top + box.height / 2, HOLD * innerHeight);
     // Follow the scroll with a little weight, but jump after a long pause.
-    this.at += (target - this.at) * (gap > 250 ? 1 : 1 - Math.exp(-gap / 110));
+    this.at += (target - this.at) * (gap > 250 ? 1 : 1 - Math.exp(-gap / 160));
     if (Math.abs(target - this.at) < 1e-4) this.at = target;
     const ease = 1 - Math.exp(-Math.min(gap, 250) / 260);
     this.aim.x += (this.aim.toX - this.aim.x) * ease;
@@ -458,10 +459,7 @@ export class Journey {
     // steps have more words, so the picture moves up to make room.
     const shift = tall ? height * pose.up : -this.header.offsetHeight / 2;
     // A picked part stands in the middle of the space its words leave free.
-    const { free } = this;
-    const at = (from, to) => from + (to - from) * (free ? picked : 0);
-    const offX = at(tall ? 0 : -width * 0.17, free && width / 2 - free.x);
-    const offY = at(shift, free && height / 2 - free.y);
+    const { offX, offY } = offsetAt({ offX: tall ? 0 : -width * 0.17, offY: shift }, this.free, picked, width, height);
     camera.setViewOffset(width, height, offX, Math.max(this.top, 0) + offY, width, height);
     camera.updateProjectionMatrix();
     this.focus(pose, dt, breath);
@@ -473,11 +471,11 @@ export class Journey {
     this.renderer.render(this.scene, camera);
   }
 
-  // Teeth, tongue and eyes have no glass version, so they go when the skull does.
+  // Teeth and tongue have no glass version, so they go when the skull does.
   faceShown({ near, picked }) {
     const id = picked > 0.5 ? this.organ?.id : null;
     const whole = !id || id === "skin" || id === "bones";
-    return { mouthShown: near < 0.9 && whole, eyesShown: near < 0.9 && (whole || id === "eyes" || id === "brain") };
+    return { mouthShown: near < 0.9 && whole, eyesShown: near < 0.9, eyesClear: smooth(picked, 0.3, 0.9) * this.eyesDim };
   }
 
   // Moves `spot` towards the picked part, or jumps while it is out of sight.
@@ -524,6 +522,7 @@ export class Journey {
       if (look.only) mesh.visible = depth.visible = picked > 0.5 && part.dim < 0.95 && !organ.whole;
       else if (look.layer === 1) depth.visible = clear.value > 0.01;
     }
+    this.eyesDim += ((goal(["eyes"]) && organ.id !== "bones" ? 1 : 0) - this.eyesDim) * (picked ? ease : 1);
     this.heartDim += (goal(["heart"]) - this.heartDim) * (picked ? ease : 1);
     this.heartClear.value = smooth(picked, 0.3, 0.9) * this.heartDim;
     this.heartMesh.renderOrder = this.heartClear.value > 0.5 ? 2 : -1;

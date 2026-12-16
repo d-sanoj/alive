@@ -143,8 +143,8 @@ input {
 .has-3d .step { position: relative; }
 .has-3d :is(.stage, .drawn-only) { display: none; }
 .has-3d .hero { min-height: calc(100svh - 64px); grid-template-columns: minmax(300px, 40%) 1fr; overflow: visible; }
-.has-3d .inner-step { border: 0; padding-block: 0; display: flex; align-items: start; min-height: 190vh; padding-inline: max(var(--gutter), calc((100vw - 1680px) / 2 + var(--gutter))); }
-.has-3d .inner-step.long { min-height: 230vh; }
+.has-3d .inner-step { border: 0; padding-block: 0; display: flex; align-items: start; min-height: calc(190vh + var(--hold)); padding-inline: max(var(--gutter), calc((100vw - 1680px) / 2 + var(--gutter))); }
+.has-3d .inner-step.long { min-height: calc(230vh + var(--hold)); }
 /* The last chapter. The picked part stands in .part-view, with its words on
    both sides and the list of parts along the bottom. */
 .explorer { display: grid; gap: 28px; }
@@ -182,7 +182,7 @@ input {
   grid-template: "main view more" 1fr "picker picker picker" auto / minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1fr);
 }
 /* Darkens the glass body behind the words. */
-.has-3d .explorer::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(270deg, rgb(47 9 19 / 0.85) 14%, rgb(47 9 19 / 0.6) 27%, transparent 40%); }
+.has-3d .explorer::before { content: ""; position: absolute; inset: 0 calc(50% - 50vw); pointer-events: none; background: linear-gradient(270deg, rgb(47 9 19 / 0.85) 14%, rgb(47 9 19 / 0.6) 27%, transparent 40%); }
 .has-3d .explorer > * { position: relative; }
 .part, .picker { cursor: auto; }
 .has-3d :is(.part, .part-page) { display: contents; }
@@ -387,6 +387,10 @@ dialog label { display: block; margin-top: 16px; }
   .is-ambient .stage { height: 78vh; bottom: 20vh; margin-left: calc(78vh * 1160 / 860 / -2); width: calc(78vh * 1160 / 860); }
   .is-ambient .ambient-panel { grid-template-columns: 1fr; }
   .ambient-clock { grid-column: 1; grid-row: auto; }
+}
+@media (min-width: 1041px) and (orientation: landscape) {
+  .has-3d .explore { min-height: calc(100vh + var(--hold)); }
+  .has-3d .explorer { position: sticky; top: var(--pin, 0px); }
 }
 /* Where the whole list would crowd the words it becomes one bar under the top
    bar, which opens the list. */

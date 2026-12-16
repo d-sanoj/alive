@@ -39,7 +39,14 @@ export class Explorer {
     new ResizeObserver(measure).observe(header);
     addEventListener("resize", measure);
     measure();
+    // On wide screens the chapter stands still for a while before the page goes
+    // on. One taller than the window shows its foot first (see --pin).
+    this.frame = root.querySelector(".explorer");
+    const pin = () => root.style.setProperty("--pin", `${Math.min(0, innerHeight - this.frame.offsetHeight)}px`);
+    new ResizeObserver(pin).observe(this.frame);
+    addEventListener("resize", pin);
     this.show("liver");
+    pin();
   }
 
   build(organ, index, renderer) {
@@ -111,6 +118,6 @@ export class Explorer {
     this.show(id);
     this.open(false);
     // Back to the top of the chapter if the reader had scrolled into it.
-    if (this.root.getBoundingClientRect().top < -4) this.root.scrollIntoView({ block: "start" });
+    if (this.frame.getBoundingClientRect().top < -4) this.root.scrollIntoView({ block: "start" });
   }
 }

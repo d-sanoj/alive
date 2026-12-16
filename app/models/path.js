@@ -22,6 +22,8 @@ export const STEPS = [
   { id: "explore", x: 0, y: 1.3, z: 0, far: 1.86, turn: 0.36, lift: 0.02, open: 0, near: 0, mouth: 0, up: 0.1 },
 ];
 const KEYS = ["x", "y", "z", "turn", "lift", "open", "near", "mouth", "up"];
+// How far the page scrolls, in screens, while a step holds still to be read.
+export const HOLD = 1.1;
 const DIVE = 0.3; // how far from a close-up's middle the picture changes over
 
 // How the body opens: where each part goes (metres) and when it sets off
@@ -80,14 +82,26 @@ export function poseAt(at, out = {}, spot = null) {
   return out;
 }
 
+// How far the picture is moved off centre, in pixels. It starts from the story's
+// own place and goes to the middle of `free`, the space left for a picked part.
+// `free` is unknown until the last step has been near the screen.
+export function offsetAt({ offX, offY }, free, picked, width, height) {
+  if (!free) return { offX, offY };
+  return { offX: mix(offX, width / 2 - free.x, picked), offY: mix(offY, height / 2 - free.y, picked) };
+}
+
 // Scroll position in steps, from the middle of each step on screen.
-// A step is "reached" when its middle meets the middle of the window.
-export function scrollAt(middles, viewMiddle) {
-  if (viewMiddle <= middles[0]) return 0;
-  for (let i = 1; i < middles.length; i++) {
-    if (viewMiddle < middles[i]) return i - 1 + (viewMiddle - middles[i - 1]) / (middles[i] - middles[i - 1] || 1);
+// A step is "reached" when its middle meets the middle of the window. Every
+// step but the first and last then holds still for `hold` pixels of scrolling.
+export function scrollAt(middles, viewMiddle, hold = 0) {
+  const last = middles.length - 1;
+  for (let i = 1; i <= last; i++) {
+    const leave = middles[i - 1] + (i > 1 ? hold / 2 : 0);
+    const reach = middles[i] - (i < last ? hold / 2 : 0);
+    if (viewMiddle <= leave) return i - 1;
+    if (viewMiddle < reach) return i - 1 + (viewMiddle - leave) / (reach - leave);
   }
-  return middles.length - 1;
+  return last;
 }
 
 // How strongly a step's words show: full at rest, gone while the body moves.
