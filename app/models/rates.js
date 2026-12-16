@@ -19,7 +19,7 @@ export const SOURCES = {
   senderMilo2021: {
     name: "Sender & Milo, Nature Medicine 2021 — cellular turnover",
     url: "https://doi.org/10.1038/s41591-020-01182-9",
-    note: "About 330 billion cells replaced per day (about 4 million per second), roughly 1% of all cells, about 80 g of new tissue a day.",
+    note: "About 330 billion cells replaced per day (about 4 million per second), roughly 1% of all cells, about 80 g of cells a day. Gut lining makes up 12% of them, skin 1.1%.",
   },
   niddk: {
     name: "NIDDK (NIH) — Your Kidneys & How They Work",
@@ -65,11 +65,6 @@ export const SOURCES = {
     name: "Stanford Blood Center — the life of a red blood cell",
     url: "https://stanfordbloodcenter.org/red_blood_cells-2/",
     note: "Red blood cells are born in bone marrow at a rate of about 2 million every second and live about 120 days.",
-  },
-  skinShed: {
-    name: "Milstone 2004, Journal of Dermatological Science — epidermal desquamation (via UCSB Science Line)",
-    url: "http://scienceline.ucsb.edu/getkey.php?key=7116",
-    note: "An average adult loses roughly 500 million skin cells per day. Estimates vary widely; treat as an order of magnitude.",
   },
   hairNails: {
     name: "Yaemsiri et al. 2010: growth rate of human fingernails and toenails",
@@ -162,7 +157,8 @@ export const COUNTERS = [
     range: "14–17 a minute while awake",
     source: "clevelandBlink",
     // 15/min over ~16 waking hours = 14,400/day, spread as a daily average.
-    ratePerSecond: () => 14400 / DAY,
+    // Someone looking at the page is awake, so a visit uses the waking rate.
+    ratePerSecond: (s) => s.awake ? 15 / 60 : 14400 / DAY,
   },
   {
     id: "newCells",
@@ -170,7 +166,7 @@ export const COUNTERS = [
     label: "new cells made",
     unit: "",
     decimals: 0,
-    plain: "Fresh cells replacing old ones, mostly blood and gut lining. About 1% of you, rebuilt daily.",
+    plain: "Fresh cells replacing old ones, mostly blood and gut lining. About 1% of your cells, replaced daily.",
     range: "330 billion a day",
     source: "senderMilo2021",
     ratePerSecond: () => 330e9 / DAY,
@@ -193,9 +189,9 @@ export const COUNTERS = [
     unit: "",
     decimals: 0,
     plain: "The wall of your gut, rebuilt within days. Old cells drift off the tips of the villi as new ones climb up.",
-    range: "33 billion a day, the tenth of new cells that is not blood. Another estimate says 100 billion",
+    range: "40 billion a day, 12% of all new cells. Another estimate says 100 billion",
     source: "senderMilo2021",
-    ratePerSecond: () => 33e9 / DAY,
+    ratePerSecond: () => 0.12 * 330e9 / DAY,
   },
   {
     id: "tasteRenewals",
@@ -215,9 +211,9 @@ export const COUNTERS = [
     unit: "",
     decimals: 0,
     plain: "Dead skin flakes leaving you, replaced from underneath. Much of household dust starts here.",
-    range: "500 million a day, a rough figure: estimates vary widely",
-    source: "skinShed",
-    ratePerSecond: () => 500e6 / DAY,
+    range: "3.7 billion a day, taking cells lost to equal cells made",
+    source: "senderMilo2021",
+    ratePerSecond: () => 3.7e9 / DAY,
   },
   {
     id: "kidneyFiltered",
@@ -316,7 +312,7 @@ export const COUNTERS = [
     plain: "Time asleep, assuming 8 hours a night. An assumption you can change, not a measurement — the page cannot see you sleep.",
     range: "8 hours a night unless you change it; adults need 7 or more (CDC)",
     source: "cdcSleep",
-    ratePerSecond: (s) => (s.sleepHoursPerDay || 8) / DAY,
+    ratePerSecond: (s) => s.awake ? 0 : (s.sleepHoursPerDay || 8) / DAY,
   },
 ];
 

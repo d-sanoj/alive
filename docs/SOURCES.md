@@ -14,12 +14,12 @@ elapsed time alone. Your body will differ; the page says *about*.
 | Blood pumped | 70 mL/beat | ~5 L/min at rest | OpenStax 19.1 |
 | Breaths | 14/min | 12–18/min | Cleveland Clinic |
 | Air moved | 0.5 L/breath | ~500 mL quiet breath (tidal volume) | OpenStax 22.3 |
-| Blinks | 14,400/day | 14–17/min awake; stops in sleep; ~5/min at a screen | Cleveland Clinic |
+| Blinks | 14,400/day | 14–17/min awake (a visit uses 15/min, since you are awake); stops in sleep; ~5/min at a screen | Cleveland Clinic |
 | New cells | 330 billion/day | 330 ± 20 billion/day, ~80 g/day, ~1% of cells | Sender & Milo, *Nature Medicine* 2021 |
 | Red blood cells made | 2 million/sec | ~2 million/sec, ~120-day lifespan | Stanford Blood Center |
-| Gut lining cells replaced | 33 billion/day | The tenth of 330 billion/day that is not blood; another estimate says 100 billion | Sender & Milo 2021; Williams et al. 2015 |
+| Gut lining cells replaced | 40 billion/day | 12% of 330 billion/day (Fig. 1); another estimate says 100 billion | Sender & Milo 2021; Williams et al. 2015 |
 | Taste cells replaced | once every 10 days | 250 ± 50 hours, measured in rats | Beidler & Smallman 1965 |
-| Skin cells shed | 500 million/day | Roughly 500M/day; estimates vary widely | Milstone 2004 via UCSB Science Line |
+| Skin cells shed | 3.7 billion/day | 3.7 ± 0.9 billion made a day; we take cells lost to equal cells made | Sender & Milo 2021 |
 | Kidneys filtered | 142 L/day | ~150 quarts/day; 1–2 quarts become urine | NIDDK (NIH) |
 | Saliva | 1.0 L/day | 1–1.5 L/day | OpenStax 23.3 |
 | Brain fluid (CSF) | 0.5 L/day | ~500 mL/day | OpenStax 13.3 |
@@ -37,13 +37,13 @@ elapsed time alone. Your body will differ; the page says *about*.
 | Gut lining | ~2–6 days in most adult mammals | Williams et al. 2015 |
 | Platelets | ~7–10 days lifespan | Standard hematology |
 | Taste buds | ~10 days, measured in rats | Beidler & Smallman 1965 |
-| Outer skin | ~4 weeks, slower with age | Dermatology references |
+| Outer skin | ~4 weeks (25–38 days), slower with age | Sender & Milo 2021 |
 | Red blood cells | ~120 days | Stanford Blood Center |
-| Body weight in new cells | ~1.5 years | Sender & Milo 2021 (~80 g/day) |
+| Weight of all cells (46 kg of a 70 kg person) | ~1.5 years | Sender & Milo 2021 (~80 g/day) |
 | Skeleton | most replaced ~every 10 years | US Surgeon General, *Bone Health and Osteoporosis* (2004) |
 
 Parts that do not meaningfully renew — most brain neurons, heart muscle
-cells (well under 1%/year), eye lens, inner-ear hair cells — are shown on
+cells (1%/year at 25, 0.45% at 75; [Bergmann et al. 2009](https://pubmed.ncbi.nlm.nih.gov/19342590/)), eye lens, inner-ear hair cells — are shown on
 the page as the honest other half of aging.
 
 ## Facts in the scroll story
@@ -74,7 +74,6 @@ We checked every number against its source in December 2026. These sources
 could not be opened by our tools, or do not state the number plainly, so
 treat the figures as less certain:
 
-- skin cells shed (500 million a day)
 - the skeleton renewing about every 10 years
 - platelet lifespan
 - the 7 hours of sleep adults need

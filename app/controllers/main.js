@@ -81,6 +81,9 @@ const life = new Map();
 const lastLife = new Map();
 let milestonesArmed = false;
 
+// Nobody reads the page asleep, so "This visit" uses waking rates.
+const settingsFor = (view) => view === "open" ? { ...state.settings, awake: true } : state.settings;
+
 function spanMs(now) {
   if (state.view === "today") return elapsedTodayMs(now);
   const start = state.view === "life" ? birth ?? now : state.openedAtMs;
@@ -94,7 +97,7 @@ const copyInto = (from, to) => {
 // ---- tick: once a second -------------------------------------------------
 let lastMinute = -1;
 function tick(now) {
-  computeInto(state.settings, spanMs(now), values);
+  computeInto(settingsFor(state.view), spanMs(now), values);
   renderer.update(values);
 
   const ageMs = birth == null ? null : Math.max(0, now - birth);
@@ -345,7 +348,7 @@ function updateAmbient(now, ageMs) {
 // The 3D body draws on every frame, because it follows the scroll. The drawn
 // figure runs at about 30 a second; numbers refresh on every third of those.
 // With reduced motion the body holds still and the numbers tick once a second.
-const rateOf = (id) => COUNTERS.find((c) => c.id === id).ratePerSecond(state.settings);
+const rateOf = (id) => COUNTERS.find((c) => c.id === id).ratePerSecond(settingsFor(state.view));
 const pose = { beats: 0, breaths: 0, blinks: 0, seconds: 0 };
 const STILL = { beats: 0.6, breaths: 0.2, blinks: 0.5, seconds: 0 };
 let raf = 0;
@@ -375,7 +378,7 @@ function drawNow(in3d = false) {
   const span = spanMs(now);
   if (!in3d) body.draw(readPose(now));
   frames = (frames + 1) % 3;
-  if (frames === 0) renderer.update(computeInto(state.settings, span, values));
+  if (frames === 0) renderer.update(computeInto(settingsFor(state.view), span, values));
 }
 
 function updateAnimation() {

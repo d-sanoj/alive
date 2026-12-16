@@ -26,6 +26,28 @@ test("heartbeats at 70 bpm for one day", () => {
   assert.ok(Math.abs(v.get("kidneyFiltered") - 142) < 0.001);
 });
 
+// One day of every counter, worked out by hand from docs/SOURCES.md. Changing
+// a rate means changing it here too, with its source.
+test("every counter gives its published daily figure", () => {
+  const daily = {
+    heartbeats: 100800, bloodPumped: 7056, breaths: 20160, airMoved: 10080, blinks: 14400,
+    newCells: 330e9, redCells: 172.8e9, gutCells: 39.6e9, skinShed: 3.7e9, tasteRenewals: 0.1,
+    kidneyFiltered: 142, urineMade: 1.5, saliva: 1, brainFluid: 0.5, bileMade: 0.55,
+    hairGrown: 30, nailGrown: 0.114, atpRecycled: 60, sleepHours: 8,
+  };
+  const v = computeAll(S, DAY_MS);
+  assert.deepEqual([...v.keys()].sort(), Object.keys(daily).sort());
+  for (const [id, want] of Object.entries(daily)) {
+    assert.ok(Math.abs(v.get(id) - want) <= want * 1e-3, `${id}: ${v.get(id)}, expected ${want}`);
+  }
+});
+
+test("a visit counts waking blinks and no sleep", () => {
+  const v = computeAll({ ...S, awake: true }, 60000);
+  assert.equal(v.get("blinks"), 15);
+  assert.equal(v.get("sleepHours"), 0);
+});
+
 test("anchored counter: rate change causes no jump and no drift", () => {
   let a = { timeMs: 0, value: 0, ratePerSecond: 1 };
   assert.equal(anchoredValue(a, 10000), 10);
