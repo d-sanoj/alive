@@ -12,7 +12,7 @@ export const RENEWAL_CYCLES = [
     source: "Williams et al. 2015 (small intestine, most adult mammals)" },
   { id: "platelets", part: "Platelets", cycleDays: 8, range: "live about 7–10 days",
     plain: "The tiny clotting fragments in your blood are short-lived and constantly remade.",
-    source: "Standard hematology references" },
+    source: "StatPearls, Platelet Physiology (NBK470328)" },
   { id: "taste", part: "Taste buds", cycleDays: 10, range: "about every 10 days, as measured in rats",
     plain: "Why taste recovers after a burn or illness: the sensors themselves are new.",
     source: "Beidler & Smallman 1965" },

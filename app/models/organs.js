@@ -138,7 +138,7 @@ export const ORGANS = [
     facts: [
       { value: "70 mL", text: "leaves each side with every beat, which adds up to about 5 litres a minute at rest", from: "heart" },
       { value: "331 g", text: "on average in healthy young men. Women's hearts are usually 250 to 300 g", from: "heartWeight", and: "heart" },
-      { value: "Under 1%", text: "of its muscle cells are replaced each year, slowing with age. More than half of them stay with you for life", from: "heartCells" },
+      { value: "1% or less", text: "of an adult's heart muscle cells are replaced each year, slowing with age. More than half of them stay with you for life", from: "heartCells" },
     ],
     count: { id: "heartbeats", label: "heartbeats" },
   },
@@ -146,7 +146,7 @@ export const ORGANS = [
     id: "liver", name: "Liver", parts: ["liver"], turn: -0.35, zoom: 1,
     lead: "Your largest gland, and the first stop for everything you absorb. It sorts, stores, cleans and builds.",
     how: [
-      "All the blood leaving your gut goes through the liver before it reaches the rest of you, carrying what you just ate.",
+      "Almost all the blood leaving your gut goes through the liver before it reaches the rest of you, carrying what you just ate.",
       "Liver cells take up nutrients and toxins from it, and send proteins, fats and sugars back out.",
       "Resident cleaner cells pick off worn-out blood cells and bacteria as they drift by.",
       "Waste from old red cells goes into the bile. Gut bacteria later turn it brown, which is why stool is that colour.",
@@ -169,7 +169,7 @@ export const ORGANS = [
     ],
     facts: [
       { value: "8 to 10 cm", text: "long, tucked into a hollow on the underside of the liver", from: "liver" },
-      { value: "Up to 10 times", text: "stronger: how far it can concentrate bile", from: "liver" },
+      { value: "Up to 90%", text: "of the water in bile can be taken out while it waits here", from: "msd" },
       { value: "10 to 12 times", text: "a day, bile salts go from liver to gut and back to be used again", from: "msd" },
     ],
     count: { id: "bileMade", label: "litres of bile made by your liver" },
@@ -248,7 +248,7 @@ export const ORGANS = [
   },
   {
     id: "small-intestine", name: "Small intestine", parts: ["small-intestine"], turn: 0.2, zoom: 1,
-    lead: "The longest part of your gut, and where nearly all of your food gets into your blood.",
+    lead: "The longest part of your gut, and where nearly all of your food is absorbed.",
     how: [
       "The first 25 cm, the duodenum, mixes food with bile and the juice from the pancreas.",
       "The middle and last parts, the jejunum and ileum, do most of the absorbing.",
@@ -277,7 +277,7 @@ export const ORGANS = [
       { value: "16 to 29 hours", text: "is the usual stay here, by far the longest stop on the trip", from: "transit" },
       { value: "38 trillion", text: "bacteria live in an average 70 kg man, the vast majority here. That is about as many as he has cells, not ten times more", from: "bacteria" },
       { value: "200 g", text: "is what all of those bacteria weigh together", from: "bacteria" },
-      { value: "7.6 cm", text: "wide, against 2.5 cm for the small intestine. That is the reason for the names", from: "bowel" },
+      { value: "4.8 cm", text: "wide inside on average, against 2.5 cm for the small intestine. That is the reason for the names", from: "gutArea", and: "bowel" },
     ],
   },
   {

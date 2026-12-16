@@ -23,9 +23,9 @@ elapsed time alone. Your body will differ; the page says *about*.
 | Kidneys filtered | 142 L/day | ~150 quarts/day; 1–2 quarts become urine | NIDDK (NIH) |
 | Saliva | 1.0 L/day | 1–1.5 L/day | OpenStax 23.3 |
 | Brain fluid (CSF) | 0.5 L/day | ~500 mL/day | OpenStax 13.3 |
-| Hair grown (all strands) | 30 m/day | 0.3 mm/day/strand × ~100,000 hairs | OpenStax 5.2; American Academy of Dermatology |
+| Hair grown (all strands) | 30 m/day | 0.3 mm/day/strand × 100,000 hairs (most people have 80,000–120,000) | OpenStax 5.2; [StatPearls](https://www.ncbi.nlm.nih.gov/books/NBK513312/) |
 | Fingernail grown | 3.47 mm/month | Measured in 22 healthy young adults | Yaemsiri et al. 2010 |
-| ATP recycled | ~body weight/day | ~50–75 kg/day | BioNumbers BNID 105606 |
+| ATP recycled | ~body weight/day | about one body weight a day | BioNumbers BNID 105606 |
 | Bile made | 0.55 L/day | 500–600 mL/day; salts recycled 10–12×/day | MSD Manual |
 | Urine made | 1.5 L/day | 1–2 L/day | NIDDK (NIH) |
 | Hours asleep | 8 h/day assumed (adjustable) | Adults need 7+ h/night | CDC |
@@ -35,7 +35,7 @@ elapsed time alone. Your body will differ; the page says *about*.
 | Part | Cycle | Source |
 |---|---|---|
 | Gut lining | ~2–6 days in most adult mammals | Williams et al. 2015 |
-| Platelets | ~7–10 days lifespan | Standard hematology |
+| Platelets | ~7–10 days lifespan | [StatPearls](https://www.ncbi.nlm.nih.gov/books/NBK470328/) |
 | Taste buds | ~10 days, measured in rats | Beidler & Smallman 1965 |
 | Outer skin | ~4 weeks (25–38 days), slower with age | Sender & Milo 2021 |
 | Red blood cells | ~120 days | Stanford Blood Center |
@@ -70,16 +70,18 @@ themselves.
 
 ## What we could not confirm
 
-We checked every number against its source in December 2026. These sources
-could not be opened by our tools, or do not state the number plainly, so
-treat the figures as less certain:
+We checked every number against its source in December 2026, reading the
+chapter, paper or abstract itself. Four we could only confirm through search
+extracts, because the pages would not open in our tools:
 
 - the skeleton renewing about every 10 years
 - platelet lifespan
 - the 7 hours of sleep adults need
-- 100,000 hairs on a scalp
+- 80,000 to 120,000 hairs on a scalp
 
-Where sources disagree we say so. Textbooks give the small intestine about
+Where sources disagree we say so. OpenStax puts bile at about a litre a day and
+the large intestine at 7.6 cm wide; we use 550 mL (MSD Manual) and the 4.8 cm
+measured in 2014. Textbooks give the small intestine about
 200 m² of lining; the 2014 measurement we use gives about 32 m² for the whole
 gut.
 

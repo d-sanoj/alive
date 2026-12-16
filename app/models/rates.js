@@ -44,7 +44,7 @@ export const SOURCES = {
   hairBook: {
     name: "OpenStax Anatomy & Physiology 2e: accessory structures of the skin",
     url: "https://openstax.org/books/anatomy-and-physiology-2e/pages/5-2-accessory-structures-of-the-skin",
-    note: "Hair grows about 0.3 mm a day. The total assumes roughly 100,000 scalp hairs (American Academy of Dermatology).",
+    note: "Hair grows about 0.3 mm a day. The total assumes 100,000 scalp hairs; most healthy people have 80,000 to 120,000 (StatPearls, NBK513312).",
   },
   mouthBook: {
     name: "OpenStax Anatomy & Physiology 2e: the mouth",
@@ -74,7 +74,7 @@ export const SOURCES = {
   bionumbersAtp: {
     name: "BioNumbers BNID 105606 — daily ATP turnover (Milo & Phillips, Cell Biology by the Numbers)",
     url: "https://bionumbers.hms.harvard.edu/bionumber.aspx?id=105606",
-    note: "A person turns over roughly their own body weight in ATP each day, on the order of 50–75 kg depending on activity.",
+    note: "A person turns over roughly their own body weight in ATP each day, about 60 kg.",
   },
   msdBile: {
     name: "MSD Manual Professional Edition — overview of biliary function",
@@ -210,7 +210,7 @@ export const COUNTERS = [
     label: "skin cells shed",
     unit: "",
     decimals: 0,
-    plain: "Dead skin flakes leaving you, replaced from underneath. Much of household dust starts here.",
+    plain: "Dead skin flakes leaving you, replaced from underneath. Some of them end up in household dust.",
     range: "3.7 billion a day, taking cells lost to equal cells made",
     source: "senderMilo2021",
     ratePerSecond: () => 3.7e9 / DAY,
@@ -276,8 +276,8 @@ export const COUNTERS = [
     label: "kilograms of ATP recycled",
     unit: " kg",
     decimals: 2,
-    plain: "ATP is the body's energy coin. You spend it and remake it constantly — about your own body weight of it every day, from a pool of only a few grams.",
-    range: "50–75 kg a day",
+    plain: "ATP is the body's energy coin. You spend it and remake it constantly — about your own body weight of it every day, from a small supply that is recycled hundreds of times a day.",
+    range: "your own body weight a day",
     source: "bionumbersAtp",
     ratePerSecond: (s) => (s.weightKg || 60) / DAY,
   },
