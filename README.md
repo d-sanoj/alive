@@ -5,11 +5,11 @@ left open for years.
 
 Your heart beats about 100,000 times a day. You take about 20,000 breaths.
 Your body makes about 330 billion new cells, filters about 142 litres of
-blood through your kidneys, grows metres of hair across all strands, and
+fluid through your kidneys, grows metres of hair across all strands, and
 recycles roughly your own body weight in ATP — every single day, mostly
 without you noticing. **Alive** puts those systems on one calm, animated
-page: a drawn body whose heart squeezes each time the heartbeat count goes
-up, whose lungs fill on every counted breath, and whose blood moves with the
+page: a 3D body you can scroll into, whose heart squeezes each time the
+heartbeat count goes up, whose lungs fill on every counted breath, and whose blood moves with the
 beat. Around it: your exact age to the second, renewal cycles ("which
 generation of skin are you on?"), the dates of your next milestones, an
 ambient mode for a spare screen that dims at night, and a shareable card of
@@ -75,16 +75,23 @@ Then open http://localhost:4173. Deploy by pointing Cloudflare Pages,
 GitHub Pages, or any static host at this folder. Nothing is sent anywhere:
 settings live in `localStorage` in your browser only.
 
-## The 3D body slot
+## The scroll story
 
-The centerpiece is pluggable. Drop a GLB human body model at
-`app/assets/body.glb` and the page loads it with Three.js in place of the
-drawn figure: slow rotation, system meshes highlighted as their counters
-tick, heart mesh pulsing, chest breathing. Name meshes after systems where
-possible (`heart`, `lung`, `brain`, `kidney`, `liver`, `gut`, `skin`, `eye`,
-`bone`…) — see `app/models/config.js`. A model exported from a 3D studio
-such as Tripo works; ideally under ~15 MB. If it cannot be loaded, the drawn
-figure stays and the console says why.
+Scrolling takes you through one X-ray body, drawn live with Three.js: it
+draws apart to show the organs, then dives into the beating heart, an artery
+full of blood cells, the open mouth, a taste bud, and the lining of the gut.
+Each chapter has its own live count and sourced facts.
+
+It ends with every part of you: pick one of 19, from the brain to the skin, in
+the list or by clicking the body. The camera goes to it, the rest turns to
+glass, and you read how it works, with a source for every fact.
+
+- The route is plain numbers in `app/models/path.js`.
+- The parts and their facts are in `app/models/organs.js`.
+- The models are in `app/assets/models/` (about 4 MB together). Rebuild them
+  with `tools/build-models.mjs`, which says what it needs at the top.
+- With reduced motion, data saver, no WebGL 2, or a failed download, the
+  drawn figure stays and the chapters are plain text.
 
 ## What's inside
 
@@ -92,11 +99,13 @@ figure stays and the console says why.
 index.html                  the page
 app/
   models/                   rates + sources, engine (clock math), motion,
-                            milestones, renewal cycles, 3D config
-  views/                    fixed-DOM renderer, the drawn figure, body
-                            animation (drawn/3D), share card
+                            milestones, renewal cycles, the camera route,
+                            the parts of the body
+  views/                    fixed-DOM renderer, the 3D story (journey, face,
+                            closeups, explorer), the drawn figure, share card
   controllers/              main wiring, one-timer ticker, bounded storage
   styles.css                layout and colour; reduced-motion aware
+tools/                      builds the 3D models from their sources
 tests/                      engine + longevity simulations (node --test)
 docs/                       SOURCES.md, LONGEVITY.md, screenshot
 ```
@@ -112,5 +121,8 @@ styles, and meaning never carried by colour alone.
 
 ## License
 
-MIT. The bundled Josefin Sans font is under the SIL Open Font License.
+MIT, except: the bundled Josefin Sans font is under the SIL Open Font
+License, and the 3D anatomy is from BodyParts3D, © The Database Center for
+Life Science licensed under CC Attribution 4.0 International, simplified and
+adapted.
 Physiological rates belong to their cited sources; see docs/SOURCES.md.

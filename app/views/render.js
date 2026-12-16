@@ -34,7 +34,7 @@ const CALLOUTS = [
   { id: "newCells", side: "right", y: 674, to: [436, 650] },
 ];
 
-const el = (tag, className, text) => {
+export const el = (tag, className, text) => {
   const node = document.createElement(tag);
   if (className) node.className = className;
   if (text != null) node.textContent = text;
@@ -78,6 +78,12 @@ export class Renderer {
     const value = el("p", "value");
     value.append(node);
     return value;
+  }
+
+  // Elsewhere on the page: <span data-value="heartbeats"></span>
+  bind(node) {
+    node.classList.add("num");
+    this.entries.find((e) => e.counter.id === node.dataset.value).nodes.push(node);
   }
 
   buildSystems(root) {
@@ -162,19 +168,13 @@ export class Renderer {
     });
   }
 
-  // values: Map id -> number. Returns the systems whose counters crossed a
-  // whole unit since prevValues (the 3D body lights those up).
-  update(values, prevValues) {
-    const pulsed = new Set();
+  // values: Map id -> number.
+  update(values) {
     for (const { counter, nodes } of this.entries) {
       const value = values.get(counter.id) ?? 0;
       const text = display(value, counter);
       for (const node of nodes) setNumber(node, text);
-      if (prevValues && Math.floor(value) > Math.floor(prevValues.get(counter.id) ?? 0)) {
-        pulsed.add(counter.system);
-      }
     }
-    return pulsed;
   }
 
   // ageDays may be fractional. Null means no birthdate: show the cycle alone.

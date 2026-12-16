@@ -34,17 +34,32 @@ export const SOURCES = {
   clevelandVitals: {
     name: "Cleveland Clinic — vital signs / breathing rate",
     url: "https://my.clevelandclinic.org/health/articles/10881-vital-signs",
-    note: "Normal adult breathing rate: 12–20 breaths per minute. A quiet breath moves about 500 mL of air (standard physiology texts).",
+    note: "Normal adult breathing rate at rest: 12 to 18 breaths a minute.",
   },
-  statpearlsSaliva: {
-    name: "StatPearls — Anatomy, Head and Neck, Salivary Glands",
-    url: "https://www.statpearls.com/articlelibrary/viewarticle/28703",
-    note: "Human salivary glands produce between 0.5 and 1.5 litres of saliva daily.",
+  quietBreath: {
+    name: "OpenStax Anatomy & Physiology 2e: the process of breathing",
+    url: "https://openstax.org/books/anatomy-and-physiology-2e/pages/22-3-the-process-of-breathing",
+    note: "A quiet breath moves about 500 mL of air.",
   },
-  britannicaCsf: {
-    name: "Encyclopaedia Britannica — cerebrospinal fluid",
-    url: "https://www.britannica.com/science/cerebrospinal-fluid",
-    note: "About 430–530 mL of cerebrospinal fluid is produced each day; the full volume is replaced three to four times daily.",
+  hairBook: {
+    name: "OpenStax Anatomy & Physiology 2e: accessory structures of the skin",
+    url: "https://openstax.org/books/anatomy-and-physiology-2e/pages/5-2-accessory-structures-of-the-skin",
+    note: "Hair grows about 0.3 mm a day. The total assumes roughly 100,000 scalp hairs (American Academy of Dermatology).",
+  },
+  mouthBook: {
+    name: "OpenStax Anatomy & Physiology 2e: the mouth",
+    url: "https://openstax.org/books/anatomy-and-physiology-2e/pages/23-3-the-mouth-pharynx-and-esophagus",
+    note: "An average of 1 to 1.5 litres of saliva is made each day, even while you sleep.",
+  },
+  tasteCells: {
+    name: "Beidler & Smallman 1965, Journal of Cell Biology: renewal of cells within taste buds",
+    url: "https://doi.org/10.1083/jcb.27.2.263",
+    note: "The average taste cell lives about 250 hours, give or take 50. Measured in rats; we assume people are similar.",
+  },
+  brainFluidBook: {
+    name: "OpenStax Anatomy & Physiology 2e: circulation and the central nervous system",
+    url: "https://openstax.org/books/anatomy-and-physiology-2e/pages/13-3-circulation-and-the-central-nervous-system",
+    note: "About 500 mL of cerebrospinal fluid is made each day.",
   },
   stanfordBlood: {
     name: "Stanford Blood Center — the life of a red blood cell",
@@ -57,9 +72,9 @@ export const SOURCES = {
     note: "An average adult loses roughly 500 million skin cells per day. Estimates vary widely; treat as an order of magnitude.",
   },
   hairNails: {
-    name: "StatPearls hair cycle; Yaemsiri et al. 2010, J Eur Acad Dermatol Venereol — nail growth",
+    name: "Yaemsiri et al. 2010: growth rate of human fingernails and toenails",
     url: "https://pubmed.ncbi.nlm.nih.gov/19744178/",
-    note: "Scalp hair grows about 0.35 mm per day per strand. Fingernails grow about 3.47 mm per month. A scalp has roughly 100,000 follicles (American Academy of Dermatology).",
+    note: "Fingernails grow about 3.47 mm a month, toenails 1.62 mm, in healthy young adults.",
   },
   bionumbersAtp: {
     name: "BioNumbers BNID 105606 — daily ATP turnover (Milo & Phillips, Cell Biology by the Numbers)",
@@ -82,9 +97,9 @@ export const SOURCES = {
     note: "Bone remodeling continues throughout life; most of the adult skeleton is replaced about every 10 years.",
   },
   cardiacOutput: {
-    name: "Standard physiology (Ganong's Review of Medical Physiology)",
-    url: "https://accessmedicine.mhmedical.com/content.aspx?bookid=2525&sectionid=204298337",
-    note: "At rest the heart pumps about 5 litres per minute: roughly 70 mL per beat at about 70 beats per minute, about the whole blood volume once a minute.",
+    name: "OpenStax Anatomy & Physiology 2e: heart anatomy",
+    url: "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy",
+    note: "Each side of the heart pushes out about 70 mL a beat in a resting adult, about 5 litres a minute.",
   },
 };
 
@@ -122,7 +137,7 @@ export const COUNTERS = [
     unit: "",
     decimals: 0,
     plain: "Air in, air out. Mostly without you noticing.",
-    range: "12–20 breaths a minute",
+    range: "12–18 breaths a minute",
     source: "clevelandVitals",
     ratePerSecond: () => 14 / 60,
   },
@@ -134,7 +149,7 @@ export const COUNTERS = [
     decimals: 0,
     plain: "Air your lungs have pulled in and pushed out, about half a litre a breath.",
     range: "500 mL a quiet breath",
-    source: "clevelandVitals",
+    source: "quietBreath",
     ratePerSecond: () => (14 / 60) * 0.5,
   },
   {
@@ -169,7 +184,29 @@ export const COUNTERS = [
     plain: "New red cells from your bone marrow, each one a tiny oxygen delivery van that lives about 120 days.",
     range: "2 million a second",
     source: "stanfordBlood",
-    ratePerSecond: () => 2.4e6,
+    ratePerSecond: () => 2e6,
+  },
+  {
+    id: "gutCells",
+    system: "Digestion",
+    label: "gut lining cells replaced",
+    unit: "",
+    decimals: 0,
+    plain: "The wall of your gut, rebuilt within days. Old cells drift off the tips of the villi as new ones climb up.",
+    range: "33 billion a day, the tenth of new cells that is not blood. Another estimate says 100 billion",
+    source: "senderMilo2021",
+    ratePerSecond: () => 33e9 / DAY,
+  },
+  {
+    id: "tasteRenewals",
+    system: "Digestion",
+    label: "times your taste cells were replaced",
+    unit: "",
+    decimals: 0,
+    plain: "Taste cells wear out fast. By the time you are grown, yours have been swapped for new ones hundreds of times.",
+    range: "every 10 days, as measured in rats",
+    source: "tasteCells",
+    ratePerSecond: () => 1 / (10 * DAY),
   },
   {
     id: "skinShed",
@@ -178,7 +215,7 @@ export const COUNTERS = [
     unit: "",
     decimals: 0,
     plain: "Dead skin flakes leaving you, replaced from underneath. Much of household dust starts here.",
-    range: "500 million a day (estimates vary)",
+    range: "500 million a day, a rough figure: estimates vary widely",
     source: "skinShed",
     ratePerSecond: () => 500e6 / DAY,
   },
@@ -200,8 +237,8 @@ export const COUNTERS = [
     unit: " L",
     decimals: 2,
     plain: "Spit your glands make to keep your mouth wet, help you taste, chew, and swallow.",
-    range: "0.5–1.5 litres a day",
-    source: "statpearlsSaliva",
+    range: "1–1.5 litres a day",
+    source: "mouthBook",
     ratePerSecond: () => 1.0 / DAY,
   },
   {
@@ -212,7 +249,7 @@ export const COUNTERS = [
     decimals: 2,
     plain: "Clear fluid your brain makes to cushion itself and carry waste away. The whole supply is replaced several times a day.",
     range: "500 mL a day",
-    source: "britannicaCsf",
+    source: "brainFluidBook",
     ratePerSecond: () => 0.5 / DAY,
   },
   {
@@ -221,10 +258,10 @@ export const COUNTERS = [
     label: "metres of hair grown, all strands together",
     unit: " m",
     decimals: 2,
-    plain: "Each strand grows about a third of a millimetre a day. Add roughly 100,000 strands together and it becomes metres.",
-    range: "0.35 mm a day per strand",
-    source: "hairNails",
-    ratePerSecond: () => (100000 * 0.00035) / DAY, // metres per second
+    plain: "Each strand grows about 0.3 mm a day. Add roughly 100,000 strands together and it becomes metres.",
+    range: "0.3 mm a day per strand",
+    source: "hairBook",
+    ratePerSecond: () => (100000 * 0.0003) / DAY, // metres per second
   },
   {
     id: "nailGrown",

@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#2f0913">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 88C20 62 8 44 8 30 8 16 18 7 31 7c8 0 15 4 19 11 4-7 11-11 19-11 13 0 23 9 23 23 0 14-12 32-42 58z' fill='%23ff4038'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="app/styles.css">
-<!-- Only fetched if a 3D model is added; see app/models/config.js. -->
+<!-- Fetched for the 3D body only; see app/views/journey.js. -->
 <script type="importmap">
 { "imports": {
   "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
@@ -32,7 +32,9 @@
 </header>
 
 <main>
-<section class="hero">
+<div class="journey" id="journey">
+<div class="journey-track" aria-hidden="true"><div class="journey-view" id="journey-view"></div></div>
+<section class="hero step">
   <div class="hero-text">
     <h1>What your body is doing right now</h1>
 
@@ -52,7 +54,7 @@
     </form>
 
     <p class="lede">Each time the heart here squeezes, the heartbeat count goes up by one.
-    The lungs fill on every counted breath, the eyes close on every counted blink,
+    The lungs fill on every counted breath<span class="drawn-only">, the eyes close on every counted blink,</span>
     and the blood moves with the beat.</p>
     <p id="view-note" class="view-note"></p>
   </div>
@@ -68,7 +70,118 @@
     <p class="ambient-clock"><span id="ambient-clock" class="num"></span></p>
   </div>
   <button id="btn-leave-ambient" type="button">Leave ambient mode</button>
+  <p class="scroll-on">Scroll to look inside</p>
 </section>
+
+<section class="step inner-step">
+  <div class="words">
+    <h2>Under your skin</h2>
+    <p class="lead">Drawn apart so you can see them, the organs that never take a day off.</p>
+    <p class="big"><span data-value="newCells"></span></p>
+    <p class="label">new cells made</p>
+    <dl class="facts">
+      <div><dt>4 million</dt><dd>new cells every second, about 1% of you each day</dd></div>
+      <div><dt>142 litres</dt><dd>filtered by your kidneys each day. Almost all of it is taken back</dd></div>
+      <div><dt>Half a litre</dt><dd>of bile made by your liver each day to break up fats</dd></div>
+    </dl>
+    <p class="from">From <a href="https://doi.org/10.1038/s41591-020-01182-9">Sender &amp; Milo 2021</a>, <a href="https://doi.org/10.1371/journal.pbio.1002533">Sender et al. 2016</a>, <a href="https://www.niddk.nih.gov/health-information/kidney-disease/kidneys-how-they-work">NIDDK</a>, <a href="https://www.msdmanuals.com/professional/hepatic-and-biliary-disorders/gallbladder-and-bile-duct-disorders/overview-of-biliary-function">MSD Manual</a></p>
+  </div>
+</section>
+
+<section class="step inner-step long">
+  <div class="words">
+    <h2>Your heart</h2>
+    <p class="lead">It squeezes each time this number goes up. The lower half twists as it tightens, wringing the blood out.</p>
+    <p class="big"><span data-value="heartbeats"></span></p>
+    <p class="label">heartbeats</p>
+    <dl class="facts">
+      <div><dt>100,000</dt><dd>beats a day, at about 70 a minute</dd></div>
+      <div><dt>5 litres</dt><dd>pumped every minute at rest, about 70 mL with each beat</dd></div>
+      <div><dt>Two pumps</dt><dd>side by side: the right sends blood to the lungs, the left to everywhere else</dd></div>
+    </dl>
+    <p class="from">From <a href="https://www.heart.org/en/healthy-living/fitness/fitness-basics/target-heart-rates">American Heart Association</a>, <a href="https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy">OpenStax</a></p>
+  </div>
+</section>
+
+<section class="step inner-step long">
+  <div class="words">
+    <h2>Inside an artery</h2>
+    <p class="lead">Red cells carry oxygen. The pale, ruffled ones are white cells on patrol. The small chips are platelets, ready to plug a leak.</p>
+    <p class="big"><span data-value="redCells"></span></p>
+    <p class="label">red blood cells made</p>
+    <dl class="facts">
+      <div><dt>120 days</dt><dd>is about how long a red cell lasts before it is broken down and reused</dd></div>
+      <div><dt>1.2 billion</dt><dd>oxygen molecules at most can ride in a single red cell</dd></div>
+      <div><dt>1,000 times</dt><dd>slower than in the aorta: the pace in your smallest vessels, where red cells pass in single file</dd></div>
+    </dl>
+    <p class="from">From <a href="https://stanfordbloodcenter.org/red_blood_cells-2/">Stanford Blood Center</a>, <a href="https://openstax.org/books/anatomy-and-physiology/pages/18-3-erythrocytes">OpenStax</a>, <a href="https://courses.lumenlearning.com/suny-wmopen-biology2/chapter/blood-flow-and-blood-pressure-regulation/">Lumen Learning</a></p>
+  </div>
+</section>
+
+<section class="step inner-step">
+  <div class="words">
+    <h2>Open wide</h2>
+    <p class="lead">Your tongue is muscle under a rough, living surface. Saliva has to dissolve food before you can taste any of it.</p>
+    <p class="big"><span data-value="saliva"></span></p>
+    <p class="label">litres of saliva made</p>
+    <dl class="facts">
+      <div><dt>135 or 374</dt><dd>taste buds in a square centimetre of tongue tip: the averages for the less and more sensitive halves of one study</dd></div>
+      <div><dt>No map</dt><dd>The school diagram is wrong. All five tastes are sensed over the whole tongue, with only small differences</dd></div>
+      <div><dt>Not only there</dt><dd>Taste buds also sit on the soft roof of your mouth and in the throat</dd></div>
+    </dl>
+    <p class="from">From <a href="https://doi.org/10.1016/0031-9384(90)90374-D">Miller &amp; Reedy 1990</a>, <a href="https://doi.org/10.1093/chemse/bjz064">Higgins &amp; Hayes 2019</a>, <a href="https://doi.org/10.1016/j.crfs.2022.02.004">Spence 2022</a></p>
+  </div>
+</section>
+
+<section class="step inner-step long">
+  <div class="words">
+    <h2>One taste bud</h2>
+    <p class="lead">The pale spikes have no taste buds. Those hide in the round red bumps, like this one, cut open. A flavour lands in the pore, the cells light up, and a signal runs down the nerve.</p>
+    <p class="big"><span data-value="tasteRenewals"></span></p>
+    <p class="label">times your taste cells were replaced</p>
+    <dl class="facts">
+      <div><dt>50 to 100</dt><dd>cells packed into every bud</dd></div>
+      <div><dt>10 days</dt><dd>is the average life of a taste cell. This was measured in rats, and we assume you are similar</dd></div>
+      <div><dt>Five tastes</dt><dd>salt, sweet, sour, bitter and umami</dd></div>
+    </dl>
+    <p class="from">From <a href="https://doi.org/10.1371/journal.pone.0267683">Ohmoto et al. 2022</a>, <a href="https://doi.org/10.1083/jcb.27.2.263">Beidler &amp; Smallman 1965</a>, <a href="https://doi.org/10.1038/nature05401">Chandrashekar et al. 2006</a></p>
+  </div>
+</section>
+
+<section class="step inner-step long">
+  <div class="words">
+    <h2>Your gut lining</h2>
+    <p class="lead">These fingers are villi, up to a millimetre tall. Sugars and amino acids pass into the blood. Fats take the pale vessel in the middle.</p>
+    <p class="big"><span data-value="gutCells"></span></p>
+    <p class="label">gut lining cells replaced</p>
+    <dl class="facts">
+      <div><dt>2 to 6 days</dt><dd>to renew the lining in most adult mammals. Worn cells float off the tips</dd></div>
+      <div><dt>32 m²</dt><dd>of surface in your digestive tract, nearly all of it in the small intestine</dd></div>
+      <div><dt>60 to 120 times</dt><dd>more surface, thanks to villi and the finer bristles on them</dd></div>
+    </dl>
+    <p class="from">From <a href="https://pubmed.ncbi.nlm.nih.gov/24694282/">Helander &amp; Fändriks 2014</a>, <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4441880/">Williams et al. 2015</a>, <a href="https://doi.org/10.1038/s41591-020-01182-9">Sender &amp; Milo 2021</a></p>
+  </div>
+</section>
+
+<section class="step inner-step explore" id="explore">
+  <div class="explorer">
+    <nav class="picker" aria-labelledby="picker-title">
+      <div class="picker-bar">
+        <button class="picker-back" type="button" aria-label="Part before"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <button class="picker-open" type="button" aria-expanded="false" aria-controls="picker-list"></button>
+        <button class="picker-next" type="button" aria-label="Next part"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      </div>
+      <div class="picker-list" id="picker-list">
+        <h2 id="picker-title">Every part of you</h2>
+        <p class="picker-hint">Pick one, or click it on the body.</p>
+        <ul class="parts"></ul>
+      </div>
+    </nav>
+    <div class="part-view" aria-hidden="true"></div>
+    <div class="part"></div>
+  </div>
+</section>
+</div>
 
 <section id="milestones" class="band milestones" hidden>
   <h2>Coming up for you</h2>
@@ -106,6 +219,7 @@
   </div>
   <footer>
     <p>Alive is open source (MIT): <a href="https://github.com/d-sanoj/alive">github.com/d-sanoj/alive</a></p>
+    <p>3D anatomy: <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/desc.html">BodyParts3D</a>, © The Database Center for Life Science, licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC Attribution 4.0 International</a>, simplified and adapted. The close-up heart was made with Meshy. The lungs, spleen, eyes, lower teeth, tongue and the three microscopic scenes are our own drawings, not scans.</p>
   </footer>
 </section>
 </main>

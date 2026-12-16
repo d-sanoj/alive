@@ -12,7 +12,9 @@ import {
   crossedMilestones, alreadyPassed, upcomingMilestones, missedMilestones,
 } from "../models/milestones.js";
 import { Renderer, setNumber } from "../views/render.js";
-import { BodyView } from "../views/body3d.js";
+import { BodyView } from "../views/body.js";
+import { Journey, canShow3d } from "../views/journey.js";
+import { Explorer } from "../views/explorer.js";
 import { makeShareCard, downloadCard } from "../views/card.js";
 import { Ticker } from "./ticker.js";
 import { loadState, saveState, clearState } from "./storage.js";
@@ -66,11 +68,14 @@ const renderer = new Renderer({
   callouts: $("callouts"),
   milestones: $("milestone-list"),
 });
+for (const node of document.querySelectorAll("[data-value]")) renderer.bind(node);
 const body = new BodyView($("body-container"));
+const journey = new Journey({ section: $("journey"), view: $("journey-view"), steps: [...document.querySelectorAll(".step")], header: document.querySelector(".top") });
+const explorer = new Explorer({ root: $("explore"), header: document.querySelector(".top"), renderer, onPick: (organ) => journey.show(organ) });
+journey.onPick = (id) => explorer.pick(id);
 
 // ---- derived values ----------------------------------------------------
 const values = new Map();
-const lastTick = new Map();
 const life = new Map();
 const lastLife = new Map();
 let milestonesArmed = false;
@@ -89,9 +94,7 @@ const copyInto = (from, to) => {
 let lastMinute = -1;
 function tick(now) {
   computeInto(state.settings, spanMs(now), values);
-  const pulsed = renderer.update(values, lastTick.size ? lastTick : null);
-  for (const system of pulsed) body.pulse(system);
-  copyInto(values, lastTick);
+  renderer.update(values);
 
   const ageMs = birth == null ? null : Math.max(0, now - birth);
   $("age").hidden = ageMs == null;
@@ -167,7 +170,6 @@ function setView(view) {
   $("view-note").textContent = view === "life" && birth == null
     ? "Add your birthdate and this becomes your whole life."
     : VIEW_NOTES[view];
-  lastTick.clear();
 }
 for (const b of viewButtons) {
   b.addEventListener("click", () => {
@@ -327,7 +329,8 @@ function updateAmbient(now, ageMs) {
 }
 
 // ---- animation -----------------------------------------------------------
-// About 30 frames a second while visible; numbers refresh on every third.
+// The 3D body draws on every frame, because it follows the scroll. The drawn
+// figure runs at about 30 a second; numbers refresh on every third of those.
 // With reduced motion the body holds still and the numbers tick once a second.
 const rateOf = (id) => COUNTERS.find((c) => c.id === id).ratePerSecond(state.settings);
 const pose = { beats: 0, breaths: 0, blinks: 0, seconds: 0 };
@@ -338,21 +341,28 @@ let frames = 0;
 
 function frame(t) {
   raf = requestAnimationFrame(frame);
+  const in3d = journey.ready && !state.ambient;
+  if (in3d) journey.frame(readPose(Date.now()), t);
   if (t - lastFrame < 30) return;
   lastFrame = t;
-  drawNow();
+  drawNow(in3d);
 }
 
-function drawNow() {
-  const now = Date.now();
+function readPose(now) {
   const span = spanMs(now);
   pose.beats = valueAt(rateOf("heartbeats"), span);
   pose.breaths = valueAt(rateOf("breaths"), span);
   pose.blinks = valueAt(rateOf("blinks"), span);
   pose.seconds = (now / 1000) % 1e6;
-  body.draw(pose);
+  return pose;
+}
+
+function drawNow(in3d = false) {
+  const now = Date.now();
+  const span = spanMs(now);
+  if (!in3d) body.draw(readPose(now));
   frames = (frames + 1) % 3;
-  if (frames === 0) renderer.update(computeInto(state.settings, span, values), null);
+  if (frames === 0) renderer.update(computeInto(state.settings, span, values));
 }
 
 function updateAnimation() {
@@ -382,5 +392,25 @@ showFirstOpen();
 setView(state.view);
 new Ticker(tick).start();
 updateAnimation();
-body.init().then(updateAnimation);
+
+// The scroll story is laid out straight away, so nothing jumps when it loads,
+// and is put away again if it cannot run.
+const show3d = (on) => {
+  document.documentElement.classList.toggle("has-3d", on);
+  if (!on) journey.showAllWords();
+};
+async function start3d() {
+  if (motionQuery.matches || !canShow3d()) return;
+  show3d(true);
+  journey.onLost = () => show3d(false);
+  try {
+    await journey.init();
+    document.documentElement.classList.add("is-3d-ready");
+  } catch (error) {
+    console.warn("Alive: the 3D body could not be shown; keeping the drawn figure.", error);
+    show3d(false);
+  }
+}
+start3d();
+motionQuery.addEventListener("change", () => show3d(journey.ready && !motionQuery.matches));
 if (params.get("ambient") === "1") setAmbient(true);

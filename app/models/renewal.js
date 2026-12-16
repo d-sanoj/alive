@@ -7,15 +7,15 @@
 // the story of cycles slowing down and a few parts never being replaced.
 
 export const RENEWAL_CYCLES = [
-  { id: "gut", part: "Gut lining", cycleDays: 4, range: "about every 3–5 days",
+  { id: "gut", part: "Gut lining", cycleDays: 4, range: "about every 2–6 days",
     plain: "The lining facing your food, acid, and bacteria is rebuilt constantly.",
-    source: "Sender & Milo 2021 (colon lining about 3.4 days, small intestine about 5.3 days)" },
+    source: "Williams et al. 2015 (small intestine, most adult mammals)" },
   { id: "platelets", part: "Platelets", cycleDays: 8, range: "live about 7–10 days",
     plain: "The tiny clotting fragments in your blood are short-lived and constantly remade.",
     source: "Standard hematology references" },
-  { id: "taste", part: "Taste buds", cycleDays: 12, range: "about every 10–14 days",
+  { id: "taste", part: "Taste buds", cycleDays: 10, range: "about every 10 days, as measured in rats",
     plain: "Why taste recovers after a burn or illness: the sensors themselves are new.",
-    source: "New Scientist, 'The body: the continuum of you'; standard physiology" },
+    source: "Beidler & Smallman 1965" },
   { id: "skin", part: "Outer skin", cycleDays: 28, range: "about every 4 weeks in young adults, slower with age",
     plain: "New skin cells rise from below and shed from the surface. This cycle slows as you age — one visible part of aging.",
     source: "Dermatology references; shedding rate in rates.js" },

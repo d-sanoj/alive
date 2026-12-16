@@ -23,6 +23,10 @@ and cheap to run on day 200.
    set of 75 blood cells read from precomputed paths, paused when hidden,
    off under `prefers-reduced-motion`. Every pose is a pure function of the
    counters (`app/models/motion.js`), so it cannot drift from them.
+   The 3D story follows the display's own frame rate while it is on screen,
+   stops when scrolled away or hidden, and lowers its resolution if a device
+   cannot keep up. Flowing cells and drifting food are wrapped fractions in a
+   fixed set of instances, so day 200 costs the same as day 1.
 6. **Bounded persistence.** One small JSON object in `localStorage`:
    settings, first-open and last-visit times, seen milestone ids (capped). No logs, no
    history arrays.
