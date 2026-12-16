@@ -97,16 +97,23 @@ export function daysAlive(birthMs, nowMs) {
 
 // Format a counter value for display. Large counts get thousands
 // separators; small physical quantities keep their decimals so slow
-// counters (nails, saliva) visibly move.
-export function formatValue(value, decimals = 0) {
-  if (!Number.isFinite(value) || value < 0) value = 0;
-  if (decimals > 0 && value < 10000) {
-    return value.toLocaleString("en-US", {
+// counters (nails, saliva) visibly move. Formatters are cached, one per
+// decimal count, because this runs many times a second for years.
+const formatters = new Map();
+function formatter(decimals) {
+  if (!formatters.has(decimals)) {
+    formatters.set(decimals, new Intl.NumberFormat("en-US", {
       minimumFractionDigits: decimals,
       maximumFractionDigits: decimals,
-    });
+    }));
   }
-  return Math.floor(value).toLocaleString("en-US");
+  return formatters.get(decimals);
+}
+
+export function formatValue(value, decimals = 0) {
+  if (!Number.isFinite(value) || value < 0) value = 0;
+  if (decimals > 0 && value < 10000) return formatter(decimals).format(value);
+  return formatter(0).format(Math.floor(value));
 }
 
 // Compact form for share cards and milestone banners: 1.24 billion.

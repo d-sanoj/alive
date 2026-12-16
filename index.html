@@ -5,138 +5,268 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Alive — what your body is doing right now</title>
 <meta name="description" content="A living page that shows your body working in real time: heartbeats, breaths, new cells, renewal cycles and milestones. Designed to stay open for years. Nothing leaves your browser.">
-<meta name="theme-color" content="#0b0e13">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 88C20 62 8 44 8 30 8 16 18 7 31 7c8 0 15 4 19 11 4-7 11-11 19-11 13 0 23 9 23 23 0 14-12 32-42 58z' fill='%23ff6b6b'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#2f0913">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 88C20 62 8 44 8 30 8 16 18 7 31 7c8 0 15 4 19 11 4-7 11-11 19-11 13 0 23 9 23 23 0 14-12 32-42 58z' fill='%23ff4038'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="app/styles.css">
+<!-- Fetched for the 3D body only; see app/views/journey.js. -->
+<script type="importmap">
+{ "imports": {
+  "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+} }
+</script>
 </head>
 <body>
-<canvas id="cells" aria-hidden="true"></canvas>
-
-<header class="hero">
-  <div class="hero-text">
-    <h1>Alive</h1>
-    <p class="tagline">What your body is doing right now.</p>
-    <p class="sub">Your heart, lungs, blood, skin, gut, kidneys and brain never stop.
-    This page shows them working, live — and it is built to stay open for years,
-    on a spare screen, quietly counting. Nothing leaves your browser.</p>
-    <div class="hero-actions">
-      <button id="btn-ambient" type="button">Ambient mode</button>
-      <button id="btn-card" type="button">Make a share card</button>
-      <button id="btn-settings" type="button" aria-expanded="false">Your details</button>
-    </div>
-    <p id="age-line" class="age-line" role="status"></p>
-  </div>
-
-  <div class="hero-viz" aria-hidden="true">
-    <div class="breath-ring" id="breath-ring"></div>
-    <svg id="heart" viewBox="0 0 100 100" role="img" aria-label="A beating heart">
-      <defs>
-        <radialGradient id="heartGrad" cx="38%" cy="32%" r="80%">
-          <stop offset="0%" stop-color="#ffb3ab"/>
-          <stop offset="45%" stop-color="#ff6b6b"/>
-          <stop offset="100%" stop-color="#c92a42"/>
-        </radialGradient>
-      </defs>
-      <path d="M50 88C20 62 8 44 8 30 8 16 18 7 31 7c8 0 15 4 19 11 4-7 11-11 19-11 13 0 23 9 23 23 0 14-12 32-42 58z" fill="url(#heartGrad)"/>
-    </svg>
-    <p class="viz-caption"><span id="viz-heart-rate">70</span> beats a minute ·
-      <span id="viz-breath-rate">14</span> breaths a minute<br>
-      <span class="viz-note">the ring breathes, the heart beats</span></p>
+<header class="top">
+  <p class="brand">Alive</p>
+  <nav class="span" aria-label="Count from">
+    <button type="button" data-view="open">This visit</button>
+    <button type="button" data-view="today">Today</button>
+    <button type="button" data-view="life">Your life</button>
+  </nav>
+  <div class="tools">
+    <button id="btn-ambient" type="button">Ambient</button>
+    <button id="btn-card" type="button">Share card</button>
+    <button id="btn-settings" type="button">Your details</button>
   </div>
 </header>
 
-<section class="body-stage" aria-label="Your body systems, live">
-  <div id="body-container" class="body-container">
-    <canvas id="body-canvas" width="360" height="520"></canvas>
+<main>
+<div class="journey" id="journey">
+<div class="journey-track" aria-hidden="true"><div class="journey-view" id="journey-view"></div></div>
+<section class="hero step">
+  <div class="hero-text">
+    <h1>What your body is doing right now</h1>
+
+    <div class="hero-count">
+    <div id="elapsed" class="elapsed" hidden>
+      <p id="elapsed-label"></p>
+      <p class="elapsed-seconds"><span id="elapsed-seconds" class="num"></span> <span id="elapsed-unit">seconds</span></p>
+      <p id="age-line"><span id="age-days" class="num"></span> days, or <span id="age-years" class="num"></span> years</p>
+    </div>
+
+    <form id="birth-form" class="birth" hidden>
+      <label for="hero-birthdate">When were you born?</label>
+      <div class="birth-row">
+        <input type="date" id="hero-birthdate" min="1900-01-01" required>
+        <button type="submit" class="primary">Count my life</button>
+      </div>
+      <p>It stays in this browser. Nothing is sent anywhere.</p>
+    </form>
+    </div>
+
+    <p class="lede">Each time the heart here squeezes, the heartbeat count goes up by one.
+    The lungs fill on every counted breath<span class="drawn-only">, the eyes close on every counted blink,</span>
+    and the blood moves with the beat.</p>
+    <p id="view-note" class="view-note"></p>
   </div>
-  <div class="body-legend">
-    <h2>Your systems, live</h2>
-    <p>Each light is a body system. It pulses as that system's counters tick below —
-    the heart with every beat, the lungs with every breath.</p>
-    <ul id="system-legend"></ul>
-    <p class="fine" id="body-mode-note">Animated body shown. A 3D body model can be dropped in
-    as a single file — see the repo README.</p>
+
+  <div class="stage" id="stage">
+    <div id="body-container" class="body-container"></div>
+    <div id="callouts" class="callouts"></div>
+  </div>
+
+  <div class="ambient-panel">
+    <p class="ambient-age"><span id="ambient-age" class="num"></span></p>
+    <p id="ambient-line"></p>
+    <p class="ambient-clock"><span id="ambient-clock" class="num"></span></p>
+  </div>
+  <button id="btn-leave-ambient" type="button">Leave ambient mode</button>
+  <p class="scroll-on">Scroll to look inside</p>
+</section>
+
+<section class="step inner-step">
+  <div class="words">
+    <h2>Under your skin</h2>
+    <p class="lead">Drawn apart so you can see them, the organs that never take a day off.</p>
+    <p class="big"><span data-value="newCells"></span></p>
+    <p class="label">new cells made</p>
+    <dl class="facts">
+      <div><dt>4 million</dt><dd>new cells every second. About 1% of your cells are replaced each day</dd></div>
+      <div><dt>142 litres</dt><dd>filtered by your kidneys each day. Almost all of it is taken back</dd></div>
+      <div><dt>Half a litre</dt><dd>of bile made by your liver each day to break up fats</dd></div>
+    </dl>
+    <p class="from">From <a href="https://doi.org/10.1038/s41591-020-01182-9">Sender &amp; Milo 2021</a>, <a href="https://doi.org/10.1371/journal.pbio.1002533">Sender et al. 2016</a>, <a href="https://www.niddk.nih.gov/health-information/kidney-disease/kidneys-how-they-work">NIDDK</a>, <a href="https://www.msdmanuals.com/professional/hepatic-and-biliary-disorders/gallbladder-and-bile-duct-disorders/overview-of-biliary-function">MSD Manual</a></p>
   </div>
 </section>
 
-<section id="settings" class="settings" hidden>
-  <h2>Your details</h2>
-  <p>Stored only in this browser. Used to make the lifetime numbers yours.</p>
-  <form id="settings-form">
-    <label>Birthdate
-      <input type="date" id="in-birthdate" min="1900-01-01">
-    </label>
-    <label>Resting heart rate (beats a minute)
-      <input type="number" id="in-heart" min="35" max="140" step="1">
-    </label>
-    <label>Weight (kg)
-      <input type="number" id="in-weight" min="30" max="250" step="1">
-    </label>
-    <label>Sleep (hours a night, assumed)
-      <input type="number" id="in-sleep" min="4" max="12" step="0.5">
-    </label>
-    <button type="submit">Save</button>
-    <button type="button" id="btn-clear">Forget my details</button>
-  </form>
+<section class="step inner-step long">
+  <div class="words">
+    <h2>Your heart</h2>
+    <p class="lead">It squeezes each time this number goes up. The lower half twists as it tightens, wringing the blood out.</p>
+    <p class="big"><span data-value="heartbeats"></span></p>
+    <p class="label">heartbeats</p>
+    <dl class="facts">
+      <div><dt>100,000</dt><dd>beats a day, at about 70 a minute</dd></div>
+      <div><dt>5 litres</dt><dd>pumped every minute at rest, about 70 mL with each beat</dd></div>
+      <div><dt>Two pumps</dt><dd>side by side: the right sends blood to the lungs, the left to everywhere else</dd></div>
+    </dl>
+    <p class="from">From <a href="https://www.heart.org/en/healthy-living/fitness/fitness-basics/target-heart-rates">American Heart Association</a>, <a href="https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy">OpenStax</a></p>
+  </div>
 </section>
 
-<div id="milestone-banner" class="milestone-banner" hidden role="alert">
-  <strong id="milestone-title"></strong>
-  <span id="milestone-plain"></span>
-  <button type="button" id="milestone-close" aria-label="Dismiss milestone">×</button>
+<section class="step inner-step long">
+  <div class="words">
+    <h2>Inside an artery</h2>
+    <p class="lead">Red cells carry oxygen. The pale, ruffled ones are white cells on patrol. The small chips are platelets, ready to plug a leak.</p>
+    <p class="big"><span data-value="redCells"></span></p>
+    <p class="label">red blood cells made</p>
+    <dl class="facts">
+      <div><dt>120 days</dt><dd>is about how long a red cell lasts before it is broken down and reused</dd></div>
+      <div><dt>1.2 billion</dt><dd>oxygen molecules at most can ride in a single red cell</dd></div>
+      <div><dt>1,000 times</dt><dd>slower than in the aorta: the pace in your smallest vessels, where red cells pass in single file</dd></div>
+    </dl>
+    <p class="from">From <a href="https://stanfordbloodcenter.org/red_blood_cells-2/">Stanford Blood Center</a>, <a href="https://openstax.org/books/anatomy-and-physiology/pages/18-3-erythrocytes">OpenStax</a>, <a href="https://courses.lumenlearning.com/suny-wmopen-biology2/chapter/blood-flow-and-blood-pressure-regulation/">Lumen Learning</a></p>
+  </div>
+</section>
+
+<section class="step inner-step">
+  <div class="words">
+    <h2>Open wide</h2>
+    <p class="lead">Your tongue is muscle under a rough, living surface. Saliva has to dissolve food before you can taste any of it.</p>
+    <p class="big"><span data-value="saliva"></span></p>
+    <p class="label">litres of saliva made</p>
+    <dl class="facts">
+      <div><dt>135 or 374</dt><dd>taste buds in a square centimetre of tongue tip: the averages for the less and more sensitive halves of one study</dd></div>
+      <div><dt>No map</dt><dd>The school diagram is wrong. All five tastes are sensed over the whole tongue, with only small differences</dd></div>
+      <div><dt>Not only there</dt><dd>Taste buds also sit on the soft roof of your mouth and in the throat</dd></div>
+    </dl>
+    <p class="from">From <a href="https://doi.org/10.1016/0031-9384(90)90374-D">Miller &amp; Reedy 1990</a>, <a href="https://doi.org/10.1093/chemse/bjz064">Higgins &amp; Hayes 2019</a>, <a href="https://doi.org/10.1016/j.crfs.2022.02.004">Spence 2022</a></p>
+  </div>
+</section>
+
+<section class="step inner-step long">
+  <div class="words">
+    <h2>One taste bud</h2>
+    <p class="lead">The pale spikes have no taste buds. Those hide in the round red bumps, like this one, cut open. A flavour lands in the pore, the cells light up, and a signal runs down the nerve.</p>
+    <p class="big"><span data-value="tasteRenewals"></span></p>
+    <p class="label">times your taste cells were replaced</p>
+    <dl class="facts">
+      <div><dt>50 to 100</dt><dd>cells packed into every bud</dd></div>
+      <div><dt>10 days</dt><dd>is the average life of a taste cell. This was measured in rats, and we assume you are similar</dd></div>
+      <div><dt>Five tastes</dt><dd>salt, sweet, sour, bitter and umami</dd></div>
+    </dl>
+    <p class="from">From <a href="https://doi.org/10.1371/journal.pone.0267683">Ohmoto et al. 2022</a>, <a href="https://doi.org/10.1083/jcb.27.2.263">Beidler &amp; Smallman 1965</a>, <a href="https://doi.org/10.1038/nature05401">Chandrashekar et al. 2006</a></p>
+  </div>
+</section>
+
+<section class="step inner-step long">
+  <div class="words">
+    <h2>Your gut lining</h2>
+    <p class="lead">These fingers are villi, up to a millimetre tall. Sugars and amino acids pass into the blood. Fats take the pale vessel in the middle.</p>
+    <p class="big"><span data-value="gutCells"></span></p>
+    <p class="label">gut lining cells replaced</p>
+    <dl class="facts">
+      <div><dt>2 to 6 days</dt><dd>to renew the lining in most adult mammals. Worn cells float off the tips</dd></div>
+      <div><dt>32 m²</dt><dd>of surface in your digestive tract, nearly all of it in the small intestine</dd></div>
+      <div><dt>60 to 120 times</dt><dd>more surface, thanks to villi and the finer bristles on them</dd></div>
+    </dl>
+    <p class="from">From <a href="https://pubmed.ncbi.nlm.nih.gov/24694282/">Helander &amp; Fändriks 2014</a>, <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4441880/">Williams et al. 2015</a>, <a href="https://doi.org/10.1038/s41591-020-01182-9">Sender &amp; Milo 2021</a></p>
+  </div>
+</section>
+
+<section class="step inner-step explore" id="explore">
+  <div class="explorer">
+    <nav class="picker" aria-labelledby="picker-title">
+      <div class="picker-bar">
+        <button class="picker-back" type="button" aria-label="Part before"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <button class="picker-open" type="button" aria-expanded="false" aria-controls="picker-list"></button>
+        <button class="picker-next" type="button" aria-label="Next part"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      </div>
+      <div class="picker-list" id="picker-list">
+        <h2 id="picker-title">Every part of you</h2>
+        <p class="picker-hint">Pick one, or click it on the body.</p>
+        <ul class="parts"></ul>
+      </div>
+    </nav>
+    <div class="part-view" aria-hidden="true"></div>
+    <div class="part"></div>
+  </div>
+</section>
 </div>
 
-<nav class="views" aria-label="Time span">
-  <button type="button" data-view="open" class="view-btn is-active">Since you opened this page</button>
-  <button type="button" data-view="today" class="view-btn">Today</button>
-  <button type="button" data-view="life" class="view-btn">Your whole life</button>
-</nav>
-<p id="view-note" class="view-note"></p>
-<p id="next-milestone" class="next-milestone"></p>
+<section id="milestones" class="band milestones" hidden>
+  <h2>Coming up for you</h2>
+  <ol id="milestone-list"></ol>
+</section>
 
-<main id="systems"></main>
+<section class="band ledger">
+  <h2>Every system, counted</h2>
+  <div id="systems"></div>
+</section>
 
-<section class="renewal">
+<section class="band renewal">
   <h2>How often you are rebuilt</h2>
-  <p class="section-sub">Parts of you are replaced on cycles from days to years.
-  If you entered your birthdate, each bar shows which generation of that part you are on.</p>
+  <p class="intro">Parts of you are replaced on cycles that run from days to years. An average, not a scan.</p>
   <div id="renewal-list"></div>
-  <h3>And the parts that are not replaced</h3>
-  <p class="section-sub">Aging is also this: a few parts you keep for life, and cycles that slow down.</p>
-  <div id="nonrenewing-list" class="nonrenewing"></div>
 </section>
 
-<section class="honesty">
+<section class="band kept">
+  <h2>The parts you keep for life</h2>
+  <p class="intro">Aging is also this: a few parts are never replaced, and some cycles slow down.</p>
+  <div id="nonrenewing-list" class="kept-list"></div>
+</section>
+
+<section class="band honesty">
   <h2>Honest numbers</h2>
-  <p>Every rate on this page comes from a published source, linked on each card.
-  They are daily averages for a healthy adult, so they already include sleep and quiet hours.
-  Your body will differ — that is why the page says <em>about</em>. This is wonder, not medicine:
-  it cannot diagnose anything.</p>
-  <p>Simple “your life in numbers” calculators already exist. This is a different thing:
-  a living companion designed to stay open for years without drifting, leaking memory, or
-  losing count — with animated systems, milestones, a night rhythm, and open code with
-  longevity tests you can run yourself.</p>
-  <p id="open-since" class="open-since"></p>
-</section>
-
-<footer>
-  <p>Alive · open source (MIT) · <a id="repo-link" href="https://github.com/d-sanoj/alive">github.com/d-sanoj/alive</a></p>
-  <p class="fine">Leave it open for 200 days: every counter is computed from the clock, never accumulated,
-  so it cannot drift. Your browser or computer may still sleep, update, or kill the tab —
-  reopen it and the numbers are instantly correct again.</p>
-</footer>
-
-<div id="ambient" class="ambient" hidden>
-  <div class="ambient-inner">
-    <svg id="ambient-heart" viewBox="0 0 100 100" aria-hidden="true">
-      <path d="M50 88C20 62 8 44 8 30 8 16 18 7 31 7c8 0 15 4 19 11 4-7 11-11 19-11 13 0 23 9 23 23 0 14-12 32-42 58z" fill="#ff6b6b"/>
-    </svg>
-    <p class="ambient-age" id="ambient-age"></p>
-    <p class="ambient-line" id="ambient-line"></p>
-    <p class="ambient-clock" id="ambient-clock"></p>
-    <p class="ambient-hint">click anywhere or press Esc to leave ambient mode</p>
+  <div class="honesty-text">
+    <p>Every rate on this page comes from a published source, linked beside its number.
+    They are daily averages for a healthy adult, so they already include sleep and quiet hours.
+    Your body will differ, which is why the page says <em>about</em>.</p>
+    <p>Lifetime totals use adult rates from the day you were born. Children's hearts and lungs run faster,
+    and their kidneys filter less, so treat the big numbers as a good guess, not a record.</p>
+    <p>Leave it open for 200 days. Every counter is computed from the clock, never added up,
+    so it cannot drift. Your browser or computer may still sleep, update or close the tab.
+    Reopen it and the numbers are right again.</p>
+    <p id="open-since"></p>
   </div>
+  <div class="disclaimer" id="disclaimer">
+    <h2>Disclaimer</h2>
+    <p>Alive is made for learning and wonder. It is not medical advice, and it cannot diagnose, monitor or treat anything.</p>
+    <p>Nothing here is measured from you. The numbers are estimates based on published averages for healthy adults,
+    and some of those studies looked only at men. Yours may be quite different, most of all for children,
+    in pregnancy or with a health condition. The 3D body is simplified too.</p>
+    <p>Please don't use this page to make decisions about your health. If something worries you, talk to a doctor or nurse.
+    In an emergency, call your local emergency number.</p>
+    <p>We checked the facts against their sources in December 2026, but mistakes are possible and science moves on.</p>
+  </div>
+  <footer>
+    <p>Alive is open source (MIT): <a href="https://github.com/d-sanoj/alive">github.com/d-sanoj/alive</a></p>
+    <p>3D anatomy: <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/desc.html">BodyParts3D</a>, © The Database Center for Life Science, licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC Attribution 4.0 International</a>, simplified and adapted. The close-up heart was made with Meshy. The lungs, spleen, eyes, lower teeth, tongue and the three microscopic scenes are our own drawings, not scans.</p>
+  </footer>
+</section>
+</main>
+
+<div id="milestone-banner" class="toast" role="status" hidden>
+  <p><strong id="milestone-title"></strong> <span id="milestone-plain"></span></p>
+  <button type="button" id="milestone-close">Dismiss</button>
 </div>
+
+<dialog id="settings" aria-labelledby="settings-title">
+  <form id="settings-form" method="dialog">
+    <h2 id="settings-title">Your details</h2>
+    <p>These make the lifetime numbers yours. They are stored only in this browser.</p>
+    <label>Birthdate <input type="date" id="in-birthdate" min="1900-01-01"></label>
+    <label>Resting heart rate, beats a minute <input type="number" id="in-heart" min="35" max="140" step="1"></label>
+    <label>Weight, kg <input type="number" id="in-weight" min="30" max="250" step="1"></label>
+    <label>Sleep, hours a night <input type="number" id="in-sleep" min="4" max="12" step="0.5"></label>
+    <div class="dialog-actions">
+      <button type="submit" class="primary">Save</button>
+      <button type="button" data-close>Cancel</button>
+      <button type="button" id="btn-clear" class="quiet">Forget my details</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="card-dialog" aria-labelledby="card-title">
+  <h2 id="card-title">Your share card</h2>
+  <div id="card-preview"></div>
+  <p>Made in this browser. Nothing is uploaded.</p>
+  <div class="dialog-actions">
+    <button type="button" id="btn-download" class="primary">Download image</button>
+    <button type="button" data-close>Close</button>
+  </div>
+</dialog>
 
 <p id="sr-summary" class="sr-only" aria-live="polite"></p>
 

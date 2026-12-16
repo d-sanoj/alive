@@ -13,17 +13,22 @@ and cheap to run on day 200.
 2. **Anchors, not history.** When a rate changes, one anchor
    `{time, value, rate}` per counter is stored and counting continues from
    it. Memory is O(counters), forever.
-3. **Fixed DOM.** Cards are built once. Per-second updates write text
-   nodes only when the displayed string changed. Node count on day 200
-   equals node count on day 1.
+3. **Fixed DOM.** The page is built once. Updates write text only when the
+   displayed string changed. Each digit has its own fixed-width cell, so a
+   number gains an element only when it gains a digit; nothing else grows.
 4. **One timer.** A single self-correcting timeout aligned to the wall
    clock (`app/controllers/ticker.js`). Hidden tab: timer stopped, zero
    CPU. Visible again: one immediate tick, instantly correct.
-5. **Animation is capped and pausable.** Fixed particle set, canvas/SVG
-   transforms only, paused when hidden, off under
-   `prefers-reduced-motion`.
+5. **Animation is capped and pausable.** About 30 frames a second, a fixed
+   set of 75 blood cells read from precomputed paths, paused when hidden,
+   off under `prefers-reduced-motion`. Every pose is a pure function of the
+   counters (`app/models/motion.js`), so it cannot drift from them.
+   The 3D story follows the display's own frame rate while it is on screen,
+   stops when scrolled away or hidden, and lowers its resolution if a device
+   cannot keep up. Flowing cells and drifting food are wrapped fractions in a
+   fixed set of instances, so day 200 costs the same as day 1.
 6. **Bounded persistence.** One small JSON object in `localStorage`:
-   settings, first-open time, seen milestone ids (capped). No logs, no
+   settings, first-open and last-visit times, seen milestone ids (capped). No logs, no
    history arrays.
 7. **Calendar-correct.** Leap years, DST days (23/25 hours), timezone
    travel, and backwards clock changes are handled; values hold instead
@@ -31,6 +36,11 @@ and cheap to run on day 200.
 8. **Milestones exactly once.** Crossing detection compares previous vs
    current lifetime values against a persisted seen-set, so a milestone
    crossed during a 200-day sleep fires once on wake — and never again.
+   One crossed while the page was closed is found from the last-visit time
+   and celebrated on return.
+9. **No burn-in.** Ambient mode drifts a few pixels each minute, dims from
+   22:00 to 06:00, and takes the screen wake lock again after every return,
+   because browsers drop it whenever the tab is hidden.
 
 ## The honest limit
 

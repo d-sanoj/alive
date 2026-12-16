@@ -1,71 +1,49 @@
 // app/views/card.js
 //
-// Shareable card: a 1200x630 canvas image with the user's headline
-// numbers, generated locally. No upload, no tracking, no account.
+// Shareable card: a 1200x630 canvas image with the drawn figure and the
+// headline numbers, generated locally. No upload, no tracking, no account.
 
 import { formatCompact } from "../models/engine.js";
+import { figureSvg } from "./figure.js";
 
-export function makeShareCard({ ageText, heartbeats, breaths, newCells, daysAlive }) {
+async function figureImage() {
+  const url = URL.createObjectURL(new Blob([figureSvg()], { type: "image/svg+xml" }));
+  try {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    return image;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+// daysAlive is null without a birthdate; the card then shows daily numbers.
+export async function makeShareCard({ heartbeats, breaths, newCells, daysAlive }) {
   const canvas = document.createElement("canvas");
   canvas.width = 1200;
   canvas.height = 630;
   const ctx = canvas.getContext("2d");
+  const font = (weight, size) => `${weight} ${size}px 'Josefin Sans', 'Avenir Next', sans-serif`;
+  const [image] = await Promise.all([figureImage(), document.fonts.load(font(600, 60))]);
 
-  const bg = ctx.createLinearGradient(0, 0, 1200, 630);
-  bg.addColorStop(0, "#0b0e13");
-  bg.addColorStop(1, "#1a1220");
-  ctx.fillStyle = bg;
+  ctx.fillStyle = "#2f0913";
   ctx.fillRect(0, 0, 1200, 630);
+  ctx.drawImage(image, 330, 24, 1160, 860);
 
-  const glow = ctx.createRadialGradient(980, 120, 10, 980, 120, 520);
-  glow.addColorStop(0, "rgba(255,107,107,0.35)");
-  glow.addColorStop(1, "transparent");
-  ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, 1200, 630);
-
-  // Heart
-  ctx.save();
-  ctx.translate(930, 300);
-  ctx.scale(2.6, 2.6);
-  ctx.translate(-50, -50);
-  const heartGrad = ctx.createRadialGradient(38, 32, 6, 50, 50, 62);
-  heartGrad.addColorStop(0, "#ffb3ab");
-  heartGrad.addColorStop(0.5, "#ff6b6b");
-  heartGrad.addColorStop(1, "#c92a42");
-  ctx.fillStyle = heartGrad;
-  ctx.beginPath();
-  ctx.moveTo(50, 88);
-  ctx.bezierCurveTo(20, 62, 8, 44, 8, 30);
-  ctx.bezierCurveTo(8, 16, 18, 7, 31, 7);
-  ctx.bezierCurveTo(39, 7, 46, 11, 50, 18);
-  ctx.bezierCurveTo(54, 11, 61, 7, 69, 7);
-  ctx.bezierCurveTo(82, 7, 92, 16, 92, 30);
-  ctx.bezierCurveTo(92, 44, 80, 62, 50, 88);
-  ctx.fill();
-  ctx.restore();
-
-  ctx.fillStyle = "#ffffff";
-  ctx.font = "650 92px 'Josefin Sans', sans-serif";
-  ctx.fillText("Alive", 72, 138);
-
-  ctx.fillStyle = "#f2c14e";
-  ctx.font = "500 40px 'Josefin Sans', sans-serif";
-  ctx.fillText(ageText, 74, 196);
-
-  ctx.fillStyle = "#ebe8e1";
-  ctx.font = "400 37px 'Josefin Sans', sans-serif";
-  const lines = [
-    `My heart has beaten about ${formatCompact(heartbeats)} times.`,
-    `I have taken about ${formatCompact(breaths)} breaths.`,
-    `My body has made about ${formatCompact(newCells)} new cells.`,
-  ];
-  if (daysAlive) lines.push(`That is ${daysAlive.toLocaleString("en-US")} days of being alive.`);
-  lines.forEach((line, i) => ctx.fillText(line, 74, 286 + i * 58));
-
-  ctx.fillStyle = "#9aa3ad";
-  ctx.font = "400 27px 'Josefin Sans', sans-serif";
-  ctx.fillText("What your body is doing right now · github.com/d-sanoj/alive", 74, 566);
-
+  const text = (string, y, color, fontSpec) => {
+    ctx.fillStyle = color;
+    ctx.font = fontSpec;
+    ctx.fillText(string, 64, y);
+  };
+  const lived = daysAlive != null;
+  text(lived ? `${daysAlive.toLocaleString("en-US")} days alive` : "One day of being alive", 112, "#ffe9d8", font(600, 60));
+  text(lived ? "In that time, my body has made about" : "In one day, a body makes about", 160, "#ffb7aa", font(400, 28));
+  [[heartbeats, "heartbeats"], [breaths, "breaths"], [newCells, "new cells"]].forEach(([value, label], i) => {
+    text(formatCompact(value), 250 + i * 112, "#ffffff", font(600, 58));
+    text(label, 284 + i * 112, "#ffb7aa", font(400, 28));
+  });
+  text("Alive: github.com/d-sanoj/alive", 586, "#ffe9d8", font(400, 24));
   return canvas;
 }
 
