@@ -31,7 +31,7 @@ const state = {
   lastVisitMs: saved?.lastVisitMs ?? null,
   seenMilestones: new Set(saved?.seenMilestones || []),
   openedAtMs: Date.now(),
-  view: "today",
+  view: "open",
   preview: false, // showing someone's link, not this visitor's own details
   ambient: false,
   wakeLock: null,
@@ -59,7 +59,8 @@ function readBirth() {
   birth = ms != null && ms <= Date.now() ? ms : null;
 }
 readBirth();
-state.view = VIEWS.includes(params.get("view")) ? params.get("view") : birth != null ? "life" : "today";
+// Every load starts as a new visit, whatever is saved. Only a link can say otherwise.
+if (VIEWS.includes(params.get("view"))) state.view = params.get("view");
 
 const renderer = new Renderer({
   systems: $("systems"),
@@ -97,19 +98,25 @@ function tick(now) {
   renderer.update(values);
 
   const ageMs = birth == null ? null : Math.max(0, now - birth);
-  $("age").hidden = ageMs == null;
+  // Whole-life numbers belong to "Your life" alone. The other two views start
+  // from zero, so nothing on them may show an age.
+  const shownAge = state.view === "life" ? ageMs : null;
+  const seconds = Math.floor(spanMs(now) / 1000);
+  $("elapsed").hidden = state.view === "life" && ageMs == null;
+  $("age-line").hidden = shownAge == null;
   $("birth-form").hidden = ageMs != null;
-  $("milestones").hidden = ageMs == null;
+  $("milestones").hidden = shownAge == null;
+  setNumber($("elapsed-seconds"), formatValue(seconds));
+  $("elapsed-unit").textContent = seconds === 1 ? "second" : "seconds";
   if (ageMs != null) {
-    setNumber($("age-seconds"), formatValue(ageMs / 1000));
     setNumber($("age-days"), formatValue(ageMs / DAY_MS));
     setNumber($("age-years"), yearsText(ageMs));
     computeInto(state.settings, ageMs, life);
     life.set("daysAlive", Math.floor(ageMs / DAY_MS));
     checkMilestones(now);
   }
-  renderer.updateRenewal(ageMs == null ? null : ageMs / DAY_MS);
-  updateAmbient(now, ageMs);
+  renderer.updateRenewal(shownAge == null ? null : shownAge / DAY_MS);
+  updateAmbient(now, shownAge);
 
   // Once a minute: the screen-reader summary, and the last-visit time that
   // lets a milestone crossed while the page is closed be celebrated later.
@@ -117,8 +124,8 @@ function tick(now) {
   if (minute !== lastMinute) {
     lastMinute = minute;
     persist();
-    $("sr-summary").textContent = ageMs == null
-      ? "Counters are running. Add your birthdate for lifetime numbers."
+    $("sr-summary").textContent = shownAge == null
+      ? `Counters are running. About ${formatCompact(values.get("heartbeats"))} heartbeats ${state.view === "today" ? "today" : "this visit"}.`
       : `You are ${formatValue(ageMs / DAY_MS)} days old. Your heart has beaten about ${formatCompact(life.get("heartbeats"))} times.`;
   }
 }
@@ -163,10 +170,16 @@ const VIEW_NOTES = {
   today: "Counting from midnight, your local time.",
   life: "Counting from the day you were born, at average rates. About, not exact.",
 };
+const ELAPSED_LABELS = {
+  open: "You have been here for",
+  today: "Your day so far has lasted",
+  life: "You have been alive for",
+};
 const viewButtons = [...document.querySelectorAll("[data-view]")];
 function setView(view) {
   state.view = view;
   for (const b of viewButtons) b.setAttribute("aria-pressed", String(b.dataset.view === view));
+  $("elapsed-label").textContent = ELAPSED_LABELS[view];
   $("view-note").textContent = view === "life" && birth == null
     ? "Add your birthdate and this becomes your whole life."
     : VIEW_NOTES[view];
@@ -204,7 +217,7 @@ function applySettings(settings) {
   readBirth();
   milestonesArmed = false;
   state.lastVisitMs = null; // edited details are not missed milestones
-  setView(birth != null && !hadBirth ? "life" : birth == null && state.view === "life" ? "today" : state.view);
+  setView(birth != null && !hadBirth ? "life" : birth == null && state.view === "life" ? "open" : state.view);
   tick(Date.now());
   persist();
 }

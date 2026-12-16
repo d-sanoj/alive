@@ -99,9 +99,10 @@ input {
   overflow: clip;
 }
 .hero-text { display: grid; gap: 22px; padding-block: 24px; }
-.age { font-size: 20px; }
-.age-seconds { font-size: 24px; line-height: 1.1; padding-block: 8px 4px; color: var(--pink); }
-#age-seconds { display: block; font-size: clamp(44px, 4vw, 64px); font-weight: 600; line-height: 1; color: var(--bone); margin-left: -0.04em; }
+.hero-count { display: grid; gap: 22px; }
+.elapsed { font-size: 20px; }
+.elapsed-seconds { font-size: 24px; line-height: 1.1; padding-block: 8px 4px; color: var(--pink); }
+#elapsed-seconds { display: block; font-size: clamp(44px, 4vw, 64px); font-weight: 600; line-height: 1; color: var(--bone); margin-left: -0.04em; }
 .lede { max-width: 34em; }
 .view-note { color: var(--pink); }
 .birth label { display: block; font-size: 24px; font-weight: 600; margin-bottom: 8px; }
@@ -332,8 +333,13 @@ dialog label { display: block; margin-top: 16px; }
   .hero { gap: 0; }
   .hero-text { grid-template-columns: 1fr 1fr; gap: 12px 40px; padding-block: 16px 20px; }
   .lede { grid-area: 2 / 1; }
-  .age, .birth { grid-area: 1 / 2; }
+  .hero-count { grid-area: 1 / 2; }
   .view-note { grid-area: 2 / 2; }
+  /* Beside the 3D body there is only room for one column of words. */
+  .has-3d .hero-text { grid-template-columns: 1fr; gap: 16px; padding-bottom: 60px; }
+  .has-3d .hero-text > * { grid-area: auto; }
+  .has-3d .hero-count { gap: 16px; }
+  .has-3d .hero .lede { display: none; }
   .counters { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
   .kept-list { grid-template-columns: 1fr 1fr; }
 }
@@ -364,7 +370,10 @@ dialog label { display: block; margin-top: 16px; }
   .callout .label { font-size: 16px; }
   /* In 3D the body stands behind, with the words below it. */
   .has-3d .hero { min-height: calc(100svh - 116px); padding-bottom: 56px; }
-  .has-3d .hero .age, .has-3d .hero .birth { margin-top: auto; }
+  .has-3d .hero .hero-count { position: relative; isolation: isolate; margin-top: auto; gap: 14px; }
+  /* The body fades out behind these words, so they stay easy to read. */
+  .has-3d .hero-count::before { content: ""; position: absolute; z-index: -1; inset: -64px calc(var(--gutter) * -1) -56px; background: linear-gradient(transparent, rgb(47 9 19 / 0.86) 72px, var(--wine)); }
+  .has-3d #elapsed-seconds { display: inline; }
   .has-3d .hero :is(.lede, .view-note) { display: none; }
   .has-3d .journey { background: radial-gradient(ellipse 100% 50% at 50% 38%, #7a1027, var(--wine) 90%) fixed; }
   .has-3d .inner-step { align-items: end; padding-bottom: 0; }

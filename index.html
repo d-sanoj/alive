@@ -38,10 +38,11 @@
   <div class="hero-text">
     <h1>What your body is doing right now</h1>
 
-    <div id="age" class="age" hidden>
-      <p>You have been alive for</p>
-      <p class="age-seconds"><span id="age-seconds" class="num"></span> seconds</p>
-      <p><span id="age-days" class="num"></span> days, or <span id="age-years" class="num"></span> years</p>
+    <div class="hero-count">
+    <div id="elapsed" class="elapsed" hidden>
+      <p id="elapsed-label"></p>
+      <p class="elapsed-seconds"><span id="elapsed-seconds" class="num"></span> <span id="elapsed-unit">seconds</span></p>
+      <p id="age-line"><span id="age-days" class="num"></span> days, or <span id="age-years" class="num"></span> years</p>
     </div>
 
     <form id="birth-form" class="birth" hidden>
@@ -52,6 +53,7 @@
       </div>
       <p>It stays in this browser. Nothing is sent anywhere.</p>
     </form>
+    </div>
 
     <p class="lede">Each time the heart here squeezes, the heartbeat count goes up by one.
     The lungs fill on every counted breath<span class="drawn-only">, the eyes close on every counted blink,</span>
